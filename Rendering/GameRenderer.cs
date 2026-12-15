@@ -1,4 +1,5 @@
 ﻿using CrossyAdventure2;
+using CrossyAdventure2.Entities;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -6,6 +7,7 @@ using System.Drawing.Drawing2D;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+
 
 /// <summary>
 
@@ -478,6 +480,124 @@ new Point(x + 30, y + 38)
         }
 
     }
+    /// <summary>
 
+    /// Отрисовывает все автомобили на игровом поле.
+
+    /// </summary>
+
+    /// <param name="graphics">Объект для рисования.</param>
+
+    /// <param name="areaSize">Размер области рисования.</param>
+
+    /// <param name="vehicles">Список автомобилей.</param>
+
+    public void DrawVehicles(
+
+    Graphics graphics,
+
+    Size areaSize,
+
+    List<Vehicle> vehicles)
+
+    {
+
+        const int cellSize = 60;
+
+        int startX = (areaSize.Width - 10 * cellSize) / 2;
+
+        int startY = (areaSize.Height - 7 * cellSize) / 2;
+
+        foreach (Vehicle vehicle in vehicles)
+
+        {
+
+            int x = startX + (int)(vehicle.Position * cellSize);
+
+            int y = startY + vehicle.Row * cellSize;
+
+            int width = (int)(vehicle.Width * cellSize);
+
+            Rectangle carRectangle = new Rectangle(
+
+            x + 3,
+
+            y + 10,
+
+            width - 6,
+
+            40);
+
+            using (SolidBrush carBrush =
+
+            new SolidBrush(vehicle.Color))
+
+            {
+
+                graphics.FillRectangle(
+
+                carBrush,
+
+                carRectangle);
+
+            }
+
+            using (SolidBrush windowBrush =
+
+            new SolidBrush(Color.LightBlue))
+
+            {
+
+                graphics.FillRectangle(
+
+                windowBrush,
+
+                x + 12,
+
+                y + 15,
+
+                width - 24,
+
+                12);
+
+            }
+
+            using (SolidBrush wheelBrush =
+
+            new SolidBrush(Color.Black))
+
+            {
+
+                graphics.FillEllipse(
+
+                wheelBrush,
+
+                x + 10,
+
+                y + 43,
+
+                12,
+
+                12);
+
+                graphics.FillEllipse(
+
+                wheelBrush,
+
+                x + width - 22,
+
+                y + 43,
+
+                12,
+
+                12);
+
+            }
+
+        }
+    }
 }
+
+    
+
 

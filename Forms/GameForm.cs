@@ -7,11 +7,12 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
+
 /// <summary>
 
 /// Игровая форма Crossy Adventure.
 
-/// Отвечает за игровое окно и управление персонажем.
+/// Управляет игровым процессом и отображением элементов.
 
 /// </summary>
 
@@ -25,11 +26,19 @@ public class GameForm : Form
 
     private Label gameTitle;
 
+    private Label statusLabel;
+
     private Button returnButton;
 
     private GameRenderer gameRenderer;
 
     private Player player;
+
+    private TrafficSystem trafficSystem;
+
+    private CollisionSystem collisionSystem;
+
+    private Timer gameTimer;
 
     /// <summary>
 
@@ -49,7 +58,13 @@ public class GameForm : Form
 
         player = new Player(4, 6);
 
+        trafficSystem = new TrafficSystem();
+
+        collisionSystem = new CollisionSystem();
+
         InitializeGameWindow();
+
+        InitializeGameTimer();
 
         this.FormClosed += GameForm_FormClosed;
 
@@ -93,7 +108,21 @@ public class GameForm : Form
 
         gameTitle.Location = new Point(250, 20);
 
-        gameTitle.Size = new Size(500, 50);
+        gameTitle.Size = new Size(500, 40);
+
+        statusLabel = new Label();
+
+        statusLabel.Text = "Избегай автомобилей!";
+
+        statusLabel.Font = new Font("Arial", 11, FontStyle.Bold);
+
+        statusLabel.ForeColor = Color.LightGray;
+
+        statusLabel.TextAlign = ContentAlignment.MiddleCenter;
+
+        statusLabel.Location = new Point(250, 60);
+
+        statusLabel.Size = new Size(500, 25);
 
         gamePanel = new Panel();
 
@@ -127,6 +156,8 @@ public class GameForm : Form
 
         this.Controls.Add(gameTitle);
 
+        this.Controls.Add(statusLabel);
+
         this.Controls.Add(gamePanel);
 
         this.Controls.Add(returnButton);
@@ -135,7 +166,63 @@ public class GameForm : Form
 
     /// <summary>
 
-    /// Отрисовывает игровое поле и персонажа.
+    /// Создаёт таймер игрового процесса.
+
+    /// </summary>
+
+    private void InitializeGameTimer()
+
+    {
+
+        gameTimer = new Timer();
+
+        gameTimer.Interval = 40;
+
+        gameTimer.Tick += GameTimer_Tick;
+
+        gameTimer.Start();
+
+    }
+
+    /// <summary>
+
+    /// Обновляет состояние игрового процесса.
+
+    /// </summary>
+
+    /// <param name="sender">Источник события.</param>
+
+    /// <param name="e">Аргументы события.</param>
+
+    private void GameTimer_Tick(object sender, EventArgs e)
+
+    {
+
+        trafficSystem.Update(0.04f);
+
+        if (collisionSystem.CheckCollision(
+
+        player,
+
+        trafficSystem.Vehicles))
+
+        {
+
+            player = new Player(4, 6);
+
+            statusLabel.Text = "Столкновение! Попробуй ещё раз.";
+
+            statusLabel.ForeColor = Color.OrangeRed;
+
+        }
+
+        gamePanel.Invalidate();
+
+    }
+
+    /// <summary>
+
+    /// Отрисовывает игровое поле, транспорт и персонажа.
 
     /// </summary>
 
@@ -147,7 +234,19 @@ public class GameForm : Form
 
     {
 
-        gameRenderer.DrawBoard(e.Graphics, gamePanel.ClientSize);
+        gameRenderer.DrawBoard(
+
+        e.Graphics,
+
+        gamePanel.ClientSize);
+
+        gameRenderer.DrawVehicles(
+
+        e.Graphics,
+
+        gamePanel.ClientSize,
+
+        trafficSystem.Vehicles);
 
         gameRenderer.DrawPlayer(
 
@@ -215,6 +314,10 @@ public class GameForm : Form
 
         }
 
+        statusLabel.Text = "Избегай автомобилей!";
+
+        statusLabel.ForeColor = Color.LightGray;
+
         e.Handled = true;
 
         gamePanel.Invalidate();
@@ -257,8 +360,13 @@ public class GameForm : Form
 
     {
 
+        gameTimer.Stop();
+
+        gameTimer.Dispose();
+
         mainMenu.Show();
 
     }
 
 }
+
