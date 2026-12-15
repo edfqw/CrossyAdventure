@@ -8,148 +8,182 @@ using System.Windows.Forms;
 
 namespace CrossyAdventure2
 {
-    public class GameForm : Form
+
+/// <summary>
+
+/// Игровая форма Crossy Adventure.
+
+/// </summary>
+
+public class GameForm : Form
+
+    {
+
+        private MainForm mainMenu;
+
+        private Panel gamePanel;
+
+        private Label gameTitle;
+
+        private Button returnButton;
+
+        private GameRenderer gameRenderer;
+
+        /// <summary>
+
+        /// Создаёт игровое окно.
+
+        /// </summary>
+
+        /// <param name="menu">Главное меню приложения.</param>
+
+        public GameForm(MainForm menu)
 
         {
 
-            private MainForm mainMenu;
+            mainMenu = menu;
 
-            private Panel gamePanel;
+            gameRenderer = new GameRenderer();
 
-            private Label gameTitle;
+            InitializeGameWindow();
 
-            private Button returnButton;
+            this.FormClosed += GameForm_FormClosed;
 
-            /// <summary>
+        }
 
-            /// Создаёт игровое окно.
+        /// <summary>
 
-            /// </summary>
+        /// Настраивает игровое окно.
 
-            /// <param name="menu">Главное меню приложения.</param>
+        /// </summary>
 
-            public GameForm(MainForm menu)
+        private void InitializeGameWindow()
 
-            {
+        {
 
-                mainMenu = menu;
+            this.Text = "Crossy Adventure - Игра";
 
-                InitializeGameWindow();
+            this.Size = new Size(1000, 700);
 
-                this.FormClosed += GameForm_FormClosed;
+            this.StartPosition = FormStartPosition.CenterScreen;
 
-            }
+            this.BackColor = Color.FromArgb(35, 45, 55);
 
-            /// <summary>
+            this.FormBorderStyle = FormBorderStyle.FixedSingle;
 
-            /// Настраивает внешний вид игрового окна.
+            this.MaximizeBox = false;
 
-            /// </summary>
+            gameTitle = new Label();
 
-            private void InitializeGameWindow()
+            gameTitle.Text = "CROSSY ADVENTURE";
 
-            {
+            gameTitle.Font = new Font("Arial", 22, FontStyle.Bold);
 
-                this.Text = "Crossy Adventure - Игра";
+            gameTitle.ForeColor = Color.White;
 
-                this.Size = new Size(1000, 700);
+            gameTitle.TextAlign = ContentAlignment.MiddleCenter;
 
-                this.StartPosition = FormStartPosition.CenterScreen;
+            gameTitle.Location = new Point(250, 20);
 
-                this.BackColor = Color.FromArgb(35, 45, 55);
+            gameTitle.Size = new Size(500, 50);
 
-                this.FormBorderStyle = FormBorderStyle.FixedSingle;
+            gamePanel = new Panel();
 
-                this.MaximizeBox = false;
+            gamePanel.Location = new Point(200, 100);
 
-                gameTitle = new Label();
+            gamePanel.Size = new Size(600, 450);
 
-                gameTitle.Text = "ИГРОВОЕ ПОЛЕ";
+            gamePanel.BackColor = Color.FromArgb(35, 45, 55);
 
-                gameTitle.Font = new Font("Arial", 22, FontStyle.Bold);
+            gamePanel.Paint += GamePanel_Paint;
 
-                gameTitle.ForeColor = Color.White;
+            returnButton = new Button();
 
-                gameTitle.TextAlign = ContentAlignment.MiddleCenter;
+            returnButton.Text = "Вернуться в меню";
 
-                gameTitle.Location = new Point(250, 20);
+            returnButton.Location = new Point(375, 580);
 
-                gameTitle.Size = new Size(500, 50);
+            returnButton.Size = new Size(250, 50);
 
-                gamePanel = new Panel();
+            returnButton.Font = new Font("Arial", 12, FontStyle.Bold);
 
-                gamePanel.Location = new Point(200, 100);
+            returnButton.BackColor = Color.FromArgb(75, 145, 95);
 
-                gamePanel.Size = new Size(600, 450);
+            returnButton.ForeColor = Color.White;
 
-                gamePanel.BackColor = Color.FromArgb(80, 110, 80);
+            returnButton.FlatStyle = FlatStyle.Flat;
 
-                gamePanel.BorderStyle = BorderStyle.FixedSingle;
+            returnButton.FlatAppearance.BorderSize = 0;
 
-                returnButton = new Button();
+            returnButton.Click += ReturnButton_Click;
 
-                returnButton.Text = "Вернуться в меню";
+            this.Controls.Add(gameTitle);
 
-                returnButton.Location = new Point(375, 580);
+            this.Controls.Add(gamePanel);
 
-                returnButton.Size = new Size(250, 50);
+            this.Controls.Add(returnButton);
 
-                returnButton.Font = new Font("Arial", 12, FontStyle.Bold);
+        }
 
-                returnButton.BackColor = Color.FromArgb(75, 145, 95);
+        /// <summary>
 
-                returnButton.ForeColor = Color.White;
+        /// Отрисовывает игровое поле.
 
-                returnButton.FlatStyle = FlatStyle.Flat;
+        /// </summary>
 
-                returnButton.FlatAppearance.BorderSize = 0;
+        /// <param name="sender">Источник события.</param>
 
-                returnButton.Click += ReturnButton_Click;
+        /// <param name="e">Аргументы отрисовки.</param>
 
-                this.Controls.Add(gameTitle);
+        private void GamePanel_Paint(object sender, PaintEventArgs e)
 
-                this.Controls.Add(gamePanel);
+        {
 
-                this.Controls.Add(returnButton);
+            gameRenderer.DrawBoard(e.Graphics, gamePanel.ClientSize);
 
-            }
+        }
 
-            /// <summary>
+        /// <summary>
 
-            /// Возвращает пользователя в главное меню.
+        /// Возвращает пользователя в главное меню.
 
-            /// </summary>
+        /// </summary>
 
-            /// <param name="sender">Источник события.</param>
+        /// <param name="sender">Источник события.</param>
 
-            /// <param name="e">Аргументы события.</param>
+        /// <param name="e">Аргументы события.</param>
 
-            private void ReturnButton_Click(object sender, EventArgs e)
+        private void ReturnButton_Click(object sender, EventArgs e)
 
-            {
+        {
 
-                this.Close();
+            this.Close();
 
-            }
+        }
 
-            /// <summary>
+        /// <summary>
 
-            /// Показывает главное меню после закрытия игрового окна.
+        /// Показывает главное меню после закрытия игрового окна.
 
-            /// </summary>
+        /// </summary>
 
-            /// <param name="sender">Источник события.</param>
+        /// <param name="sender">Источник события.</param>
 
-            /// <param name="e">Аргументы события.</param>
+        /// <param name="e">Аргументы события.</param>
 
-            private void GameForm_FormClosed(object sender, FormClosedEventArgs e)
+        private void GameForm_FormClosed(
 
-            {
+        object sender,
 
-                mainMenu.Show();
+        FormClosedEventArgs e)
 
-            }
+        {
+
+            mainMenu.Show();
 
         }
 
     }
+
+}
+
