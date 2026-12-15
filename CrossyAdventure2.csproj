@@ -48,6 +48,7 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Entities\Player.cs" />
     <Compile Include="Forms\GameForm.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -87,7 +88,6 @@
     <Folder Include="Audio\" />
     <Folder Include="Core\" />
     <Folder Include="Data\" />
-    <Folder Include="Entities\" />
     <Folder Include="Input\" />
     <Folder Include="Levels\" />
     <Folder Include="Persistence\" />
