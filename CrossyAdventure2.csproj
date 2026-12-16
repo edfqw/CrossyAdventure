@@ -51,6 +51,9 @@
     <Compile Include="Entities\Log.cs" />
     <Compile Include="Entities\Player.cs" />
     <Compile Include="Entities\Vehicle.cs" />
+    <Compile Include="Forms\DoubleBufferedPanel.cs">
+      <SubType>Component</SubType>
+    </Compile>
     <Compile Include="Forms\GameForm.cs">
       <SubType>Form</SubType>
     </Compile>

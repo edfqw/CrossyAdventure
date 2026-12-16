@@ -401,9 +401,9 @@ public class GameRenderer
 
         int startY = (areaSize.Height - boardHeight) / 2;
 
-        int x = startX + player.Column * CellSize;
+        int x = startX + (int)(player.VisualColumn * CellSize);
 
-        int y = startY + player.Row * CellSize;
+        int y = startY + (int)(player.VisualRow * CellSize);
 
         using (SolidBrush bodyBrush =
 

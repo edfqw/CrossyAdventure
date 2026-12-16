@@ -89,6 +89,11 @@ public class GameForm : Form
     private void InitializeGameWindow()
 
     {
+        DoubleBuffered = true;
+        SetStyle(ControlStyles.AllPaintingInWmPaint |
+            ControlStyles.UserPaint |
+            ControlStyles.OptimizedDoubleBuffer, true);
+        UpdateStyles();
 
         Text = "Crossy Adventure - Игра";
 
@@ -134,7 +139,7 @@ public class GameForm : Form
 
         statusLabel.Size = new Size(600, 25);
 
-        gamePanel = new Panel();
+        gamePanel = new DoubleBufferedPanel();
 
         gamePanel.Location = new Point(200, 100);
 
@@ -212,6 +217,8 @@ public class GameForm : Form
 
         riverSystem.Update(DeltaTime);
 
+        player.Update(DeltaTime);
+
         if (collisionSystem.CheckCollision(
 
         player,
@@ -254,8 +261,6 @@ public class GameForm : Form
 
             currentLog = null;
 
-            logMovementRemainder = 0;
-
             return;
 
         }
@@ -278,7 +283,7 @@ public class GameForm : Form
 
             currentLog = supportingLog;
 
-            logMovementRemainder = 0;
+            return;
 
         }
 
@@ -302,7 +307,12 @@ public class GameForm : Form
 
             }
 
-            logMovementRemainder -= 1f;
+            if (player.IsMoving)
+            {
+                return;
+            }
+            float movement = supportingLog.Speed * DeltaTime;
+            player.MoveWithLog(movement, 10);
 
         }
 
@@ -342,7 +352,7 @@ public class GameForm : Form
 
     {
 
-        float playerCenter = player.Column + 0.5f;
+        float playerCenter = player.VisualColumn + 0.5f;
 
         foreach (Log log in riverSystem.GetLogs())
 
@@ -450,6 +460,10 @@ public class GameForm : Form
 
     {
 
+        if (player.IsMoving)
+        {
+            return;
+        }
         switch (e.KeyCode)
 
         {
