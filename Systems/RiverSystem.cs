@@ -8,25 +8,23 @@ using System.Threading.Tasks;
 namespace CrossyAdventure2
 {
 
-/// <summary>
+    /// <summary>
 
-/// Управляет движением брёвен по реке.
+    /// Управляет генерацией и движением брёвен.
 
-/// </summary>
+    /// </summary>
 
-public class RiverSystem
+    public class RiverSystem
 
     {
 
+        private const int BoardWidth = 14;
+
         private List<Log> logs;
 
-        private const float BoardWidth = 10f;
+        private HashSet<int> generatedRows;
 
-        /// <summary>
-
-        /// Создаёт систему движения брёвен.
-
-        /// </summary>
+        private Random random;
 
         public RiverSystem()
 
@@ -34,57 +32,180 @@ public class RiverSystem
 
             logs = new List<Log>();
 
-            CreateLogs();
+            generatedRows = new HashSet<int>();
+
+            random = new Random();
 
         }
 
         /// <summary>
 
-        /// Создаёт начальный набор брёвен.
+        /// Обновляет брёвна и создаёт их
+
+        /// на новых речных полосах.
 
         /// </summary>
 
-        public void CreateLogs()
+        public void Update(
+
+        float deltaTime,
+
+        WorldGenerator worldGenerator,
+
+        int playerRow)
 
         {
 
-            logs.Clear();
+            GenerateLogs(worldGenerator);
 
-            logs.Add(new Log(0f, 3, 2.5f, 0.8f,
+            MoveLogs(deltaTime);
 
-            Color.SaddleBrown));
+            // Удаляем брёвна, оставшиеся далеко позади.
 
-            logs.Add(new Log(4f, 3, 2.5f, 0.8f,
-
-            Color.Peru));
-
-            logs.Add(new Log(8f, 3, 2.5f, 0.8f,
-
-            Color.SaddleBrown));
-
-            logs.Add(new Log(1f, 4, 3f, -1.1f,
-
-            Color.Peru));
-
-            logs.Add(new Log(5f, 4, 3f, -1.1f,
-
-            Color.SaddleBrown));
-
-            logs.Add(new Log(9f, 4, 3f, -1.1f,
-
-            Color.Peru));
+            logs.RemoveAll(log => log.Row < playerRow - 12);
 
         }
 
         /// <summary>
 
-        /// Обновляет положение всех брёвен.
+        /// Совместимость со старым вызовом обновления.
 
         /// </summary>
 
-        /// <param name="deltaTime">Прошедшее время.</param>
-
         public void Update(float deltaTime)
+
+        {
+
+            MoveLogs(deltaTime);
+
+        }
+
+        /// <summary>
+
+        /// Создаёт брёвна на новых речных полосах.
+
+        /// </summary>
+
+        public void Reset()
+        {
+            logs.Clear();
+            generatedRows.Clear();
+        }
+        private void GenerateLogs(WorldGenerator worldGenerator)
+
+        {
+
+            foreach (WorldLane lane in worldGenerator.Lanes.Values)
+
+            {
+
+                if (lane.Type != LaneType.River)
+
+                {
+
+                    continue;
+
+                }
+
+                if (generatedRows.Contains(lane.Row))
+
+                {
+
+                    continue;
+
+                }
+
+                generatedRows.Add(lane.Row);
+
+                float directionSpeed = lane.Speed;
+
+                if (!lane.DirectionRight)
+
+                {
+
+                    directionSpeed = -directionSpeed;
+
+                }
+
+                float firstPosition = random.Next(0, 3);
+
+                CreateLog(
+
+                firstPosition,
+
+                lane.Row,
+
+                3.0f,
+
+                directionSpeed);
+
+                CreateLog(
+
+                firstPosition + 5.0f,
+
+                lane.Row,
+
+                3.0f,
+
+                directionSpeed);
+
+                CreateLog(
+
+                firstPosition + 10.0f,
+
+                lane.Row,
+
+                3.0f,
+
+                directionSpeed);
+
+            }
+
+        }
+
+        /// <summary>
+
+        /// Добавляет бревно в игровой мир.
+
+        /// </summary>
+
+        private void CreateLog(
+
+        float position,
+
+        int row,
+
+        float width,
+
+        float speed)
+
+        {
+
+            logs.Add(
+
+            new Log(
+
+            position,
+
+            row,
+
+            width,
+
+            speed,
+
+            System.Drawing.Color.SaddleBrown));
+
+        }
+
+        /// <summary>
+
+        /// Перемещает брёвна и переносит их
+
+        /// на противоположную сторону реки.
+
+        /// </summary>
+
+        private void MoveLogs(float deltaTime)
 
         {
 
@@ -94,7 +215,9 @@ public class RiverSystem
 
                 log.Move(deltaTime);
 
-                if (log.Speed > 0 && log.Position > BoardWidth)
+                if (log.Speed > 0 &&
+
+                log.Position > BoardWidth)
 
                 {
 
@@ -118,11 +241,9 @@ public class RiverSystem
 
         /// <summary>
 
-        /// Возвращает список брёвен.
+        /// Возвращает список всех активных брёвен.
 
         /// </summary>
-
-        /// <returns>Список брёвен.</returns>
 
         public List<Log> GetLogs()
 

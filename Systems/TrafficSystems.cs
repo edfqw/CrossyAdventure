@@ -8,28 +8,23 @@ using System.Threading.Tasks;
 
 namespace CrossyAdventure2
 {
+    /// <summary>
 
-/// <summary>
+    /// Управляет движением и генерацией автомобилей.
 
-/// Управляет транспортом на игровом поле.
+    /// </summary>
 
-/// Создаёт автомобили и обновляет их положение.
-
-/// </summary>
-
-public class TrafficSystem
+    public class TrafficSystem
 
     {
 
-        private const int BoardWidth = 10;
+        private const int BoardWidth = 14;
 
         private List<Vehicle> vehicles;
 
-        /// <summary>
+        private HashSet<int> generatedRows;
 
-        /// Возвращает список всех автомобилей.
-
-        /// </summary>
+        private Random random;
 
         public List<Vehicle> Vehicles
 
@@ -39,67 +34,208 @@ public class TrafficSystem
 
         }
 
-        /// <summary>
-
-        /// Создаёт систему движения транспорта.
-
-        /// </summary>
-
         public TrafficSystem()
 
         {
 
             vehicles = new List<Vehicle>();
 
-            CreateVehicles();
+            generatedRows = new HashSet<int>();
+
+            random = new Random();
 
         }
 
         /// <summary>
 
-        /// Создаёт начальный набор автомобилей.
+        /// Обновляет машины и создаёт транспорт
+
+        /// на новых дорожных полосах.
 
         /// </summary>
 
-        private void CreateVehicles()
+        public void Update(
+
+        float deltaTime,
+
+        WorldGenerator worldGenerator,
+
+        int playerRow)
 
         {
 
-            vehicles.Add(new Vehicle(
+            GenerateVehicles(worldGenerator);
 
-            0.5f, 1, 1.3f, 1.5f, Color.Red));
+            MoveVehicles(deltaTime);
 
-            vehicles.Add(new Vehicle(
+            // Удаляем транспорт, оставшийся далеко позади игрока.
 
-            4.5f, 1, 1.3f, 1.5f, Color.Orange));
+            vehicles.RemoveAll(vehicle =>
 
-            vehicles.Add(new Vehicle(
-
-            8.0f, 1, 1.3f, 1.5f, Color.DarkRed));
-
-            vehicles.Add(new Vehicle(
-
-            1.0f, 5, 1.5f, -2.0f, Color.Blue));
-
-            vehicles.Add(new Vehicle(
-
-            5.0f, 5, 1.5f, -2.0f, Color.Purple));
-
-            vehicles.Add(new Vehicle(
-
-            9.0f, 5, 1.5f, -2.0f, Color.DarkBlue));
+            vehicle.Row < playerRow - 12);
 
         }
 
         /// <summary>
 
-        /// Обновляет положение всех автомобилей.
+        /// Совместимость со старым вызовом обновления.
 
         /// </summary>
 
-        /// <param name="deltaTime">Время между обновлениями.</param>
-
         public void Update(float deltaTime)
+
+        {
+
+            MoveVehicles(deltaTime);
+
+        }
+
+        /// <summary>
+
+        /// Создаёт автомобили на новых дорожных полосах.
+
+        /// </summary>
+
+        public void Reset()
+        {
+            vehicles.Clear();
+            generatedRows.Clear();
+        }
+        private void GenerateVehicles(WorldGenerator worldGenerator)
+
+        {
+
+            foreach (WorldLane lane in worldGenerator.Lanes.Values)
+
+            {
+
+                if (lane.Type != LaneType.Road)
+
+                {
+
+                    continue;
+
+                }
+
+                if (generatedRows.Contains(lane.Row))
+
+                {
+
+                    continue;
+
+                }
+
+                generatedRows.Add(lane.Row);
+
+                float directionSpeed = lane.Speed;
+
+                if (!lane.DirectionRight)
+
+                {
+
+                    directionSpeed = -directionSpeed;
+
+                }
+
+                Color[] colors =
+
+                {
+
+Color.Crimson,
+
+Color.DodgerBlue,
+
+Color.Orange,
+
+Color.MediumPurple,
+
+Color.Gold,
+
+Color.DarkRed
+
+};
+
+                float firstPosition = random.Next(0, 3);
+
+                float secondPosition = firstPosition + 4.5f;
+
+                float thirdPosition = firstPosition + 9f;
+
+                CreateVehicle(
+
+                firstPosition,
+
+                lane.Row,
+
+                1.3f,
+
+                directionSpeed,
+
+                colors[random.Next(colors.Length)]);
+
+                CreateVehicle(
+
+                secondPosition,
+
+                lane.Row,
+
+                1.5f,
+
+                directionSpeed,
+
+                colors[random.Next(colors.Length)]);
+
+                CreateVehicle(
+
+                thirdPosition,
+
+                lane.Row,
+
+                1.2f,
+
+                directionSpeed,
+
+                colors[random.Next(colors.Length)]);
+
+            }
+
+        }
+
+        /// <summary>
+
+        /// Добавляет автомобиль в игровой мир.
+
+        /// </summary>
+
+        private void CreateVehicle(
+
+        float position,
+
+        int row,
+
+        float width,
+
+        float speed,
+
+        Color color)
+
+        {
+
+            vehicles.Add(
+
+            new Vehicle(position, row, width, speed, color));
+
+        }
+
+        /// <summary>
+
+        /// Перемещает автомобили и переносит их
+
+        /// на противоположную сторону дороги.
+
+        /// </summary>
+
+        private void MoveVehicles(float deltaTime)
 
         {
 
@@ -119,9 +255,9 @@ public class TrafficSystem
 
                 }
 
-                if (vehicle.Speed < 0 &&
+                else if (vehicle.Speed < 0 &&
 
-                vehicle.Position < -vehicle.Width)
+                vehicle.Position + vehicle.Width < 0)
 
                 {
 

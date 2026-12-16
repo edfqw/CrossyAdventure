@@ -65,10 +65,12 @@
     </Compile>
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Rendering\Camera2D.cs" />
     <Compile Include="Rendering\GameRenderer.cs" />
     <Compile Include="Systems\CollisionSystem.cs" />
     <Compile Include="Systems\RiverSystem.cs" />
     <Compile Include="Systems\TrafficSystems.cs" />
+    <Compile Include="World\WorldGenerator.cs" />
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>
       <LastGenOutput>Resources.Designer.cs</LastGenOutput>

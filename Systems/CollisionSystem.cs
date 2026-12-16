@@ -16,18 +16,6 @@ namespace CrossyAdventure2
 
     {
 
-        /// <summary>
-
-        /// Проверяет наличие столкновения игрока с автомобилями.
-
-        /// </summary>
-
-        /// <param name="player">Игрок.</param>
-
-        /// <param name="vehicles">Список автомобилей.</param>
-
-        /// <returns>True, если произошло столкновение.</returns>
-
         public bool CheckCollision(
 
         Player player,
@@ -40,7 +28,7 @@ namespace CrossyAdventure2
 
             {
 
-                if (player.Row != vehicle.Row)
+                if (vehicle.Row != player.Row)
 
                 {
 
@@ -48,17 +36,17 @@ namespace CrossyAdventure2
 
                 }
 
-                float playerLeft = player.Column;
+                float playerLeft = player.VisualColumn;
 
-                float playerRight = player.Column + 1;
+                float playerRight = playerLeft + 1f;
 
                 float vehicleLeft = vehicle.Position;
 
                 float vehicleRight = vehicle.Position + vehicle.Width;
 
-                if (playerLeft < vehicleRight &&
+                if (playerRight > vehicleLeft &&
 
-                playerRight > vehicleLeft)
+                playerLeft < vehicleRight)
 
                 {
 

@@ -9,7 +9,9 @@ namespace CrossyAdventure2
 
     /// <summary>
 
-    /// Игровой персонаж с плавным перемещением по игровому полю.
+    /// Игровой персонаж с плавным перемещением
+
+    /// и анимацией прыжка в бесконечном мире.
 
     /// </summary>
 
@@ -37,9 +39,13 @@ namespace CrossyAdventure2
 
         private float animationDuration;
 
+        private float jumpOffset;
+
         private bool isMoving;
 
         private const float MoveSpeed = 7.5f;
+
+        private const float JumpHeight = 14f;
 
         public int Column
 
@@ -73,6 +79,14 @@ namespace CrossyAdventure2
 
         }
 
+        public float JumpOffset
+
+        {
+
+            get { return jumpOffset; }
+
+        }
+
         public bool IsMoving
 
         {
@@ -85,39 +99,25 @@ namespace CrossyAdventure2
 
         {
 
-            column = startColumn;
-
-            row = startRow;
-
-            visualColumn = startColumn;
-
-            visualRow = startRow;
-
-            startColumn = column;
-
-            startRow = row;
-
-            targetColumn = column;
-
-            targetRow = row;
+            ResetPosition(startColumn, startRow);
 
         }
 
         /// <summary>
 
-        /// Запускает перемещение персонажа на соседнюю клетку.
+        /// Перемещает персонажа на соседнюю клетку.
+
+        /// Возвращает true, если перемещение началось.
 
         /// </summary>
 
-        public void Move(
+        public bool Move(
 
         int columnChange,
 
         int rowChange,
 
-        int columns,
-
-        int rows)
+        int columns)
 
         {
 
@@ -125,7 +125,7 @@ namespace CrossyAdventure2
 
             {
 
-                return;
+                return false;
 
             }
 
@@ -133,13 +133,19 @@ namespace CrossyAdventure2
 
             int newRow = row + rowChange;
 
-            if (newColumn < 0 || newColumn >= columns ||
-
-            newRow < 0 || newRow >= rows)
+            if (newColumn < 0 || newColumn >= columns)
 
             {
 
-                return;
+                return false;
+
+            }
+
+            if (newRow < 0)
+
+            {
+
+                return false;
 
             }
 
@@ -147,7 +153,7 @@ namespace CrossyAdventure2
 
             {
 
-                return;
+                return false;
 
             }
 
@@ -167,13 +173,17 @@ namespace CrossyAdventure2
 
             animationDuration = 1f / MoveSpeed;
 
+            jumpOffset = 0;
+
             isMoving = true;
+
+            return true;
 
         }
 
         /// <summary>
 
-        /// Обновляет анимацию перемещения.
+        /// Обновляет анимацию перемещения и прыжка.
 
         /// </summary>
 
@@ -210,6 +220,18 @@ namespace CrossyAdventure2
             visualRow = startRow +
 
             (targetRow - startRow) * progress;
+
+            jumpOffset = (float)Math.Sin(progress * Math.PI) *
+
+            JumpHeight;
+
+            if (!isMoving)
+
+            {
+
+                jumpOffset = 0;
+
+            }
 
         }
 
@@ -250,6 +272,42 @@ namespace CrossyAdventure2
             }
 
             column = (int)Math.Floor(visualColumn + 0.0001f);
+
+        }
+
+        /// <summary>
+
+        /// Возвращает персонажа на заданную стартовую позицию.
+
+        /// </summary>
+
+        public void ResetPosition(int newColumn, int newRow)
+
+        {
+
+            column = newColumn;
+
+            row = newRow;
+
+            visualColumn = newColumn;
+
+            visualRow = newRow;
+
+            startColumn = newColumn;
+
+            startRow = newRow;
+
+            targetColumn = newColumn;
+
+            targetRow = newRow;
+
+            animationTime = 0;
+
+            animationDuration = 0;
+
+            jumpOffset = 0;
+
+            isMoving = false;
 
         }
 

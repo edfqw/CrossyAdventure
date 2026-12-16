@@ -1,4 +1,5 @@
 ﻿using CrossyAdventure2;
+using CrossyAdventure2.CrossyAdventure2;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -32,7 +33,11 @@ public class GameForm : Form
 
     private GameRenderer gameRenderer;
 
+    private Camera2D camera;
+
     private Player player;
+
+    private WorldGenerator worldGenerator;
 
     private TrafficSystem trafficSystem;
 
@@ -42,19 +47,13 @@ public class GameForm : Form
 
     private Timer gameTimer;
 
-    private Log currentLog;
-
-    private float logMovementRemainder;
-
     private const float DeltaTime = 0.04f;
 
-    /// <summary>
+    private const int BoardWidth = 14;
 
-    /// Создаёт игровое окно.
+    private const int VisibleRows = 9;
 
-    /// </summary>
-
-    /// <param name="menu">Главное меню приложения.</param>
+    private const int CellSize = 60;
 
     public GameForm(MainForm menu)
 
@@ -62,9 +61,31 @@ public class GameForm : Form
 
         mainMenu = menu;
 
+        InitializeGame();
+
+        InitializeInterface();
+
+        InitializeTimer();
+
+        KeyPreview = true;
+
+        KeyDown += GameForm_KeyDown;
+
+        FormClosed += GameForm_FormClosed;
+
+    }
+
+    private void InitializeGame()
+
+    {
+
         gameRenderer = new GameRenderer();
 
+        camera = new Camera2D();
+
         player = new Player(4, 6);
+
+        worldGenerator = new WorldGenerator();
 
         trafficSystem = new TrafficSystem();
 
@@ -72,44 +93,19 @@ public class GameForm : Form
 
         collisionSystem = new CollisionSystem();
 
-        InitializeGameWindow();
-
-        InitializeGameTimer();
-
-        FormClosed += GameForm_FormClosed;
-
     }
 
-    /// <summary>
-
-    /// Настраивает игровое окно.
-
-    /// </summary>
-
-    private void InitializeGameWindow()
+    private void InitializeInterface()
 
     {
-        DoubleBuffered = true;
-        SetStyle(ControlStyles.AllPaintingInWmPaint |
-            ControlStyles.UserPaint |
-            ControlStyles.OptimizedDoubleBuffer, true);
-        UpdateStyles();
 
-        Text = "Crossy Adventure - Игра";
+        Text = "Crossy Adventure";
 
-        Size = new Size(1000, 700);
+        Size = new Size(1000, 800);
 
         StartPosition = FormStartPosition.CenterScreen;
 
-        BackColor = Color.FromArgb(35, 45, 55);
-
-        FormBorderStyle = FormBorderStyle.FixedSingle;
-
-        MaximizeBox = false;
-
-        KeyPreview = true;
-
-        KeyDown += GameForm_KeyDown;
+        BackColor = Color.FromArgb(30, 35, 40);
 
         gameTitle = new Label();
 
@@ -121,31 +117,35 @@ public class GameForm : Form
 
         gameTitle.TextAlign = ContentAlignment.MiddleCenter;
 
-        gameTitle.Location = new Point(250, 20);
+        gameTitle.Location = new Point(250, 15);
 
-        gameTitle.Size = new Size(500, 40);
+        gameTitle.Size = new Size(500, 45);
 
         statusLabel = new Label();
 
-        statusLabel.Text = "Избегай автомобилей и пересекай реку!";
+        statusLabel.Text = "Продвигайтесь вперёд!";
 
-        statusLabel.Font = new Font("Arial", 11, FontStyle.Bold);
+        statusLabel.Font = new Font("Arial", 12, FontStyle.Bold);
 
-        statusLabel.ForeColor = Color.LightGray;
+        statusLabel.ForeColor = Color.White;
 
         statusLabel.TextAlign = ContentAlignment.MiddleCenter;
 
-        statusLabel.Location = new Point(200, 60);
+        statusLabel.Location = new Point(200, 65);
 
         statusLabel.Size = new Size(600, 25);
 
         gamePanel = new DoubleBufferedPanel();
 
-        gamePanel.Location = new Point(200, 100);
+        gamePanel.Location = new Point(80, 100);
 
-        gamePanel.Size = new Size(600, 450);
+        gamePanel.Size = new Size(
 
-        gamePanel.BackColor = Color.FromArgb(35, 45, 55);
+        BoardWidth * CellSize,
+
+        VisibleRows * CellSize);
+
+        gamePanel.BackColor = Color.FromArgb(35, 40, 45);
 
         gamePanel.Paint += GamePanel_Paint;
 
@@ -153,19 +153,11 @@ public class GameForm : Form
 
         returnButton.Text = "Вернуться в меню";
 
-        returnButton.Location = new Point(375, 580);
-
-        returnButton.Size = new Size(250, 50);
-
         returnButton.Font = new Font("Arial", 12, FontStyle.Bold);
 
-        returnButton.BackColor = Color.FromArgb(75, 145, 95);
+        returnButton.Size = new Size(220, 45);
 
-        returnButton.ForeColor = Color.White;
-
-        returnButton.FlatStyle = FlatStyle.Flat;
-
-        returnButton.FlatAppearance.BorderSize = 0;
+        returnButton.Location = new Point(390, 670);
 
         returnButton.Click += ReturnButton_Click;
 
@@ -179,13 +171,7 @@ public class GameForm : Form
 
     }
 
-    /// <summary>
-
-    /// Создаёт таймер игрового процесса.
-
-    /// </summary>
-
-    private void InitializeGameTimer()
+    private void InitializeTimer()
 
     {
 
@@ -199,23 +185,27 @@ public class GameForm : Form
 
     }
 
-    /// <summary>
-
-    /// Обновляет состояние игрового процесса.
-
-    /// </summary>
-
-    /// <param name="sender">Источник события.</param>
-
-    /// <param name="e">Аргументы события.</param>
-
     private void GameTimer_Tick(object sender, EventArgs e)
 
     {
 
-        trafficSystem.Update(DeltaTime);
+        worldGenerator.Update(player.Row);
 
-        riverSystem.Update(DeltaTime);
+        trafficSystem.Update(
+
+        DeltaTime,
+
+        worldGenerator,
+
+        player.Row);
+
+        riverSystem.Update(
+
+        DeltaTime,
+
+        worldGenerator,
+
+        player.Row);
 
         player.Update(DeltaTime);
 
@@ -227,7 +217,7 @@ public class GameForm : Form
 
         {
 
-            ResetPlayer("Столкновение с автомобилем!");
+            ResetPlayer();
 
         }
 
@@ -239,27 +229,29 @@ public class GameForm : Form
 
         }
 
+        camera.Update(
+
+        player.VisualRow,
+
+        CellSize,
+
+        VisibleRows,
+
+        DeltaTime);
+
         gamePanel.Invalidate();
 
     }
-
-    /// <summary>
-
-    /// Проверяет положение игрока относительно реки
-
-    /// и обеспечивает движение вместе с бревном.
-
-    /// </summary>
 
     private void UpdateRiverMovement()
 
     {
 
-        if (player.Row != 3 && player.Row != 4)
+        WorldLane lane = worldGenerator.GetLane(player.Row);
+
+        if (lane == null || lane.Type != LaneType.River)
 
         {
-
-            currentLog = null;
 
             return;
 
@@ -271,96 +263,47 @@ public class GameForm : Form
 
         {
 
-            ResetPlayer("Ты упал в воду!");
+            ResetPlayer();
 
             return;
 
         }
 
-        if (currentLog != supportingLog)
+        player.MoveWithLog(
+
+        supportingLog.Speed * DeltaTime,
+
+        BoardWidth);
+
+        if (FindLogUnderPlayer() == null)
 
         {
 
-            currentLog = supportingLog;
-
-            return;
-
-        }
-
-        logMovementRemainder += supportingLog.Speed * DeltaTime;
-
-        while (logMovementRemainder >= 1f)
-
-        {
-
-            int oldColumn = player.Column;
-
-            player.Move(1, 0, 10, 7);
-
-            if (player.Column == oldColumn)
-
-            {
-
-                ResetPlayer("Ты упал в воду!");
-
-                return;
-
-            }
-
-            if (player.IsMoving)
-            {
-                return;
-            }
-            float movement = supportingLog.Speed * DeltaTime;
-            player.MoveWithLog(movement, 10);
-
-        }
-
-        while (logMovementRemainder <= -1f)
-
-        {
-
-            int oldColumn = player.Column;
-
-            player.Move(-1, 0, 10, 7);
-
-            if (player.Column == oldColumn)
-
-            {
-
-                ResetPlayer("Ты упал в воду!");
-
-                return;
-
-            }
-
-            logMovementRemainder += 1f;
+            ResetPlayer();
 
         }
 
     }
 
-    /// <summary>
-
-    /// Находит бревно под игроком.
-
-    /// </summary>
-
-    /// <returns>Бревно или null, если опоры нет.</returns>
-
     private Log FindLogUnderPlayer()
 
     {
-
-        float playerCenter = player.VisualColumn + 0.5f;
 
         foreach (Log log in riverSystem.GetLogs())
 
         {
 
-            if (log.Row == player.Row &&
+            if (log.Row != player.Row)
 
-            playerCenter >= log.Position &&
+            {
+
+                continue;
+
+            }
+
+            float playerCenter = player.VisualColumn + 0.5f;
+
+            if (playerCenter >= log.Position &&
 
             playerCenter <= log.Position + log.Width)
 
@@ -376,39 +319,18 @@ public class GameForm : Form
 
     }
 
-    /// <summary>
-
-    /// Возвращает игрока на стартовую позицию.
-
-    /// </summary>
-
-    /// <param name="message">Причина поражения.</param>
-
-    private void ResetPlayer(string message)
+    private void ResetPlayer()
 
     {
 
-        player = new Player(4, 6);
+        player.ResetPosition(4, 6);
 
-        currentLog = null;
+        trafficSystem.Reset();
+        riverSystem.Reset();
 
-        logMovementRemainder = 0;
-
-        statusLabel.Text = message;
-
-        statusLabel.ForeColor = Color.OrangeRed;
+        camera.Reset();
 
     }
-
-    /// <summary>
-
-    /// Отрисовывает игровое поле, транспорт, брёвна и персонажа.
-
-    /// </summary>
-
-    /// <param name="sender">Источник события.</param>
-
-    /// <param name="e">Аргументы отрисовки.</param>
 
     private void GamePanel_Paint(object sender, PaintEventArgs e)
 
@@ -418,117 +340,88 @@ public class GameForm : Form
 
         e.Graphics,
 
-        gamePanel.ClientSize);
+        gamePanel.Size,
+
+        camera,
+
+        worldGenerator);
 
         gameRenderer.DrawVehicles(
 
         e.Graphics,
 
-        gamePanel.ClientSize,
+        trafficSystem.Vehicles,
 
-        trafficSystem.Vehicles);
+        camera);
 
         gameRenderer.DrawLogs(
 
         e.Graphics,
 
-        gamePanel.ClientSize,
 
-        riverSystem.GetLogs());
+        riverSystem.GetLogs(),
+
+        camera);
 
         gameRenderer.DrawPlayer(
 
         e.Graphics,
 
-        gamePanel.ClientSize,
+        player,
 
-        player);
+        camera);
 
     }
-
-    /// <summary>
-
-    /// Обрабатывает нажатия клавиш управления.
-
-    /// </summary>
-
-    /// <param name="sender">Источник события.</param>
-
-    /// <param name="e">Аргументы клавиатурного события.</param>
 
     private void GameForm_KeyDown(object sender, KeyEventArgs e)
 
     {
 
-        if (player.IsMoving)
-        {
-            return;
-        }
-        switch (e.KeyCode)
+        bool moved = false;
+
+        if (e.KeyCode == Keys.W || e.KeyCode == Keys.Up)
 
         {
 
-            case Keys.Up:
-
-            case Keys.W:
-
-                player.Move(0, -1, 10, 7);
-
-                break;
-
-            case Keys.Down:
-
-            case Keys.S:
-
-                player.Move(0, 1, 10, 7);
-
-                break;
-
-            case Keys.Left:
-
-            case Keys.A:
-
-                player.Move(-1, 0, 10, 7);
-
-                break;
-
-            case Keys.Right:
-
-            case Keys.D:
-
-                player.Move(1, 0, 10, 7);
-
-                break;
-
-            default:
-
-                return;
+            moved = player.Move(0, 1, BoardWidth);
 
         }
 
-        currentLog = null;
+        else if (e.KeyCode == Keys.S || e.KeyCode == Keys.Down)
 
-        logMovementRemainder = 0;
+        {
 
-        statusLabel.Text = "Избегай автомобилей и пересекай реку!";
+            moved = player.Move(0, -1, BoardWidth);
 
-        statusLabel.ForeColor = Color.LightGray;
+        }
 
-        e.Handled = true;
+        else if (e.KeyCode == Keys.A || e.KeyCode == Keys.Left)
 
-        gamePanel.Invalidate();
+        {
+
+            moved = player.Move(-1, 0, BoardWidth);
+
+        }
+
+        else if (e.KeyCode == Keys.D || e.KeyCode == Keys.Right)
+
+        {
+
+            moved = player.Move(1, 0, BoardWidth);
+
+        }
+
+        if (moved)
+
+        {
+
+            e.Handled = true;
+
+            e.SuppressKeyPress = true;
+
+        }
 
     }
-
-    /// <summary>
-
-    /// Возвращает пользователя в главное меню.
-
-    /// </summary>
-
-    /// <param name="sender">Источник события.</param>
-
-    /// <param name="e">Аргументы события.</param>
 
     private void ReturnButton_Click(object sender, EventArgs e)
 
@@ -538,21 +431,7 @@ public class GameForm : Form
 
     }
 
-    /// <summary>
-
-    /// Показывает главное меню после закрытия игрового окна.
-
-    /// </summary>
-
-    /// <param name="sender">Источник события.</param>
-
-    /// <param name="e">Аргументы события.</param>
-
-    private void GameForm_FormClosed(
-
-    object sender,
-
-    FormClosedEventArgs e)
+    private void GameForm_FormClosed(object sender, FormClosedEventArgs e)
 
     {
 
@@ -560,8 +439,15 @@ public class GameForm : Form
 
         gameTimer.Dispose();
 
-        mainMenu.Show();
+        if (mainMenu != null)
+
+        {
+
+            mainMenu.Show();
+
+        }
 
     }
 
 }
+

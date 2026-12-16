@@ -1,4 +1,5 @@
 ﻿using CrossyAdventure2;
+using CrossyAdventure2.CrossyAdventure2;
 using CrossyAdventure2.Entities;
 using System;
 using System.Collections.Generic;
@@ -11,7 +12,7 @@ using System.Threading.Tasks;
 
 /// <summary>
 
-/// Отвечает за отрисовку игрового поля и персонажей.
+/// Отвечает за визуальное отображение игрового мира.
 
 /// </summary>
 
@@ -21,157 +22,163 @@ public class GameRenderer
 
     private const int CellSize = 60;
 
-    private const int Columns = 10;
+    private const int Columns = 14;
 
-    private const int Rows = 7;
+    private const int VisibleRows = 9;
 
-    private readonly Color grassColor =
+    private readonly Font roadFont =
 
-    Color.FromArgb(95, 160, 85);
+    new Font("Arial", 8, FontStyle.Bold);
 
-    private readonly Color roadColor =
+    private readonly Random random = new Random();
 
-    Color.FromArgb(65, 65, 65);
+    public void DrawBoard(
 
-    private readonly Color waterColor =
+    Graphics graphics,
 
-    Color.FromArgb(45, 125, 190);
+    Size panelSize,
 
-    /// <summary>
+    Camera2D camera,
 
-    /// Отрисовывает игровое поле.
-
-    /// </summary>
-
-    /// <param name="graphics">Объект для рисования.</param>
-
-    /// <param name="areaSize">Размер области рисования.</param>
-
-    public void DrawBoard(Graphics graphics, Size areaSize)
+    WorldGenerator worldGenerator)
 
     {
 
         graphics.SmoothingMode = SmoothingMode.AntiAlias;
 
-        graphics.Clear(Color.FromArgb(35, 45, 55));
+        graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
 
-        int boardWidth = Columns * CellSize;
+        graphics.Clear(Color.FromArgb(35, 38, 42));
 
-        int boardHeight = Rows * CellSize;
+        int cameraRow = Math.Max(
 
-        int startX = (areaSize.Width - boardWidth) / 2;
+        0,
 
-        int startY = (areaSize.Height - boardHeight) / 2;
+        (int)(camera.OffsetY / CellSize));
 
-        for (int row = 0; row < Rows; row++)
+        int firstRow = Math.Max(0, cameraRow - 5);
+
+        int lastRow = cameraRow + VisibleRows + 5;
+
+        for (int row = firstRow; row <= lastRow; row++)
 
         {
 
-            Rectangle laneRectangle = new Rectangle(
+            WorldLane lane = worldGenerator.GetLane(row);
 
-            startX,
+            LaneType type = lane == null
 
-            startY + row * CellSize,
+            ? LaneType.Grass
 
-            boardWidth,
+            : lane.Type;
 
-            CellSize);
+            int y = (int)camera.GetScreenY(row, CellSize);
 
-            DrawLane(graphics, laneRectangle, row);
+            DrawLane(graphics, type, row, y);
 
         }
 
-        DrawGrid(graphics, startX, startY);
+        DrawGrid(graphics, camera);
 
     }
-
-    /// <summary>
-
-    /// Отрисовывает отдельную полосу игрового поля.
-
-    /// </summary>
-
-    /// <param name="graphics">Объект для рисования.</param>
-
-    /// <param name="rectangle">Область полосы.</param>
-
-    /// <param name="row">Номер строки.</param>
 
     private void DrawLane(
 
     Graphics graphics,
 
-    Rectangle rectangle,
+    LaneType type,
 
-    int row)
+    int row,
+
+    int y)
 
     {
 
-        if (row == 1 || row == 5)
+        Rectangle area = new Rectangle(
+
+        0,
+
+        y,
+
+        Columns * CellSize,
+
+        CellSize);
+
+        if (type == LaneType.Grass)
 
         {
 
-            DrawRoad(graphics, rectangle);
+            DrawGrass(graphics, area, row);
 
         }
 
-        else if (row == 3 || row == 4)
+        else if (type == LaneType.Road)
 
         {
 
-            DrawRiver(graphics, rectangle);
+            DrawRoad(graphics, area);
 
         }
 
-        else
+        else if (type == LaneType.River)
 
         {
 
-            DrawGrass(graphics, rectangle);
+            DrawRiver(graphics, area, row);
 
         }
 
     }
 
-    /// <summary>
+    private void DrawGrass(
 
-    /// Отрисовывает травяную полосу.
+    Graphics graphics,
 
-    /// </summary>
+    Rectangle area,
 
-    /// <param name="graphics">Объект для рисования.</param>
-
-    /// <param name="rectangle">Область травы.</param>
-
-    private void DrawGrass(Graphics graphics, Rectangle rectangle)
+    int row)
 
     {
 
-        using (SolidBrush brush = new SolidBrush(grassColor))
+        using (LinearGradientBrush brush =
+
+        new LinearGradientBrush(
+
+        area,
+
+        Color.FromArgb(112, 190, 83),
+
+        Color.FromArgb(75, 151, 66),
+
+        LinearGradientMode.Vertical))
 
         {
 
-            graphics.FillRectangle(brush, rectangle);
+            graphics.FillRectangle(brush, area);
 
         }
 
-        using (SolidBrush decorationBrush =
+        // Небольшие декоративные участки травы.
 
-        new SolidBrush(Color.FromArgb(75, 120, 65)))
+        for (int column = 0; column < Columns; column++)
 
         {
 
-            for (int i = 0; i < Columns; i++)
+            int seed = row * 100 + column * 17;
+
+            int x = column * CellSize + 10 + Math.Abs(seed % 35);
+
+            int y = area.Y + 10 + Math.Abs(seed % 30);
+
+            using (SolidBrush detailBrush =
+
+            new SolidBrush(Color.FromArgb(65, 45, 115, 49)))
 
             {
 
-                int x = rectangle.X + i * CellSize + 12;
-
-                int y = rectangle.Y + 15;
-
                 graphics.FillEllipse(
 
-                decorationBrush,
+                detailBrush,
 
                 x,
 
@@ -183,89 +190,185 @@ public class GameRenderer
 
             }
 
-        }
+            using (Pen grassPen =
 
-    }
-
-    /// <summary>
-
-    /// Отрисовывает дорожную полосу.
-
-    /// </summary>
-
-    /// <param name="graphics">Объект для рисования.</param>
-
-    /// <param name="rectangle">Область дороги.</param>
-
-    private void DrawRoad(Graphics graphics, Rectangle rectangle)
-
-    {
-
-        using (SolidBrush brush = new SolidBrush(roadColor))
-
-        {
-
-            graphics.FillRectangle(brush, rectangle);
-
-        }
-
-        using (Pen linePen = new Pen(Color.White, 3))
-
-        {
-
-            linePen.DashPattern = new float[] { 10, 10 };
-
-            graphics.DrawLine(
-
-            linePen,
-
-            rectangle.X,
-
-            rectangle.Y + CellSize / 2,
-
-            rectangle.Right,
-
-            rectangle.Y + CellSize / 2);
-
-        }
-
-    }
-
-    /// <summary>
-
-    /// Отрисовывает речную полосу.
-
-    /// </summary>
-
-    /// <param name="graphics">Объект для рисования.</param>
-
-    /// <param name="rectangle">Область реки.</param>
-
-    private void DrawRiver(Graphics graphics, Rectangle rectangle)
-
-    {
-
-        using (SolidBrush brush = new SolidBrush(waterColor))
-
-        {
-
-            graphics.FillRectangle(brush, rectangle);
-
-        }
-
-        using (Pen wavePen = new Pen(
-
-        Color.FromArgb(120, 190, 225), 2))
-
-        {
-
-            for (int i = 0; i < Columns; i++)
+            new Pen(Color.FromArgb(100, 220, 245, 135), 2))
 
             {
 
-                int x = rectangle.X + i * CellSize + 10;
+                graphics.DrawLine(
 
-                int y = rectangle.Y + 20;
+                grassPen,
+
+                x + 8,
+
+                y + 5,
+
+                x + 11,
+
+                y - 2);
+
+            }
+
+        }
+
+        using (Pen borderPen =
+
+        new Pen(Color.FromArgb(35, 70, 120, 55), 2))
+
+        {
+
+            graphics.DrawLine(
+
+            borderPen,
+
+            area.Left,
+
+            area.Bottom - 1,
+
+            area.Right,
+
+            area.Bottom - 1);
+
+        }
+
+    }
+
+    private void DrawRoad(
+
+    Graphics graphics,
+
+    Rectangle area)
+
+    {
+
+        using (LinearGradientBrush brush =
+
+        new LinearGradientBrush(
+
+        area,
+
+        Color.FromArgb(76, 80, 86),
+
+        Color.FromArgb(43, 46, 52),
+
+        LinearGradientMode.Vertical))
+
+        {
+
+            graphics.FillRectangle(brush, area);
+
+        }
+
+        // Края дороги.
+
+        using (Pen edgePen =
+
+        new Pen(Color.FromArgb(190, 205, 205, 195), 3))
+
+        {
+
+            graphics.DrawLine(
+
+            edgePen,
+
+            area.Left,
+
+            area.Top + 2,
+
+            area.Right,
+
+            area.Top + 2);
+
+            graphics.DrawLine(
+
+            edgePen,
+
+            area.Left,
+
+            area.Bottom - 2,
+
+            area.Right,
+
+            area.Bottom - 2);
+
+        }
+
+        // Пунктирная разметка.
+
+        using (Pen markingPen =
+
+        new Pen(Color.FromArgb(220, 235, 220, 125), 3))
+
+        {
+
+            markingPen.DashPattern = new float[] { 5, 5 };
+
+            int centerY = area.Y + CellSize / 2;
+
+            graphics.DrawLine(
+
+            markingPen,
+
+            area.Left,
+
+            centerY,
+
+            area.Right,
+
+            centerY);
+
+        }
+
+    }
+
+    private void DrawRiver(
+
+    Graphics graphics,
+
+    Rectangle area,
+
+    int row)
+
+    {
+
+        using (LinearGradientBrush brush =
+
+        new LinearGradientBrush(
+
+        area,
+
+        Color.FromArgb(49, 157, 211),
+
+        Color.FromArgb(22, 99, 164),
+
+        LinearGradientMode.Vertical))
+
+        {
+
+            graphics.FillRectangle(brush, area);
+
+        }
+
+        // Волны и блики.
+
+        for (int column = 0; column < Columns; column++)
+
+        {
+
+            int x = column * CellSize + 10 +
+
+            Math.Abs((row * 13 + column * 7) % 25);
+
+            int y = area.Y + 13 +
+
+            Math.Abs((row * 11 + column * 9) % 30);
+
+            using (Pen wavePen =
+
+            new Pen(Color.FromArgb(100, 205, 240, 255), 2))
+
+            {
 
                 graphics.DrawArc(
 
@@ -275,25 +378,9 @@ public class GameRenderer
 
                 y,
 
-                25,
+                24,
 
-                10,
-
-                0,
-
-                180);
-
-                graphics.DrawArc(
-
-                wavePen,
-
-                x + 20,
-
-                y + 20,
-
-                25,
-
-                10,
+                9,
 
                 0,
 
@@ -303,27 +390,51 @@ public class GameRenderer
 
         }
 
+        using (Pen borderPen =
+
+        new Pen(Color.FromArgb(80, 180, 230, 255), 2))
+
+        {
+
+            graphics.DrawLine(
+
+            borderPen,
+
+            area.Left,
+
+            area.Top,
+
+            area.Right,
+
+            area.Top);
+
+            graphics.DrawLine(
+
+            borderPen,
+
+            area.Left,
+
+            area.Bottom - 1,
+
+            area.Right,
+
+            area.Bottom - 1);
+
+        }
+
     }
 
-    /// <summary>
+    private void DrawGrid(
 
-    /// Отрисовывает границы клеток.
+    Graphics graphics,
 
-    /// </summary>
-
-    /// <param name="graphics">Объект для рисования.</param>
-
-    /// <param name="startX">Начальная координата X.</param>
-
-    /// <param name="startY">Начальная координата Y.</param>
-
-    private void DrawGrid(Graphics graphics, int startX, int startY)
+    Camera2D camera)
 
     {
 
-        using (Pen gridPen = new Pen(
+        using (Pen gridPen =
 
-        Color.FromArgb(50, Color.Black), 1))
+        new Pen(Color.FromArgb(35, 0, 0, 0), 1))
 
         {
 
@@ -331,7 +442,7 @@ public class GameRenderer
 
             {
 
-                int x = startX + column * CellSize;
+                int x = column * CellSize;
 
                 graphics.DrawLine(
 
@@ -339,29 +450,39 @@ public class GameRenderer
 
                 x,
 
-                startY,
+                0,
 
                 x,
 
-                startY + Rows * CellSize);
+                VisibleRows * CellSize);
 
             }
 
-            for (int row = 0; row <= Rows; row++)
+            int cameraRow = Math.Max(
+
+            0,
+
+            (int)(camera.OffsetY / CellSize));
+
+            for (int row = cameraRow - 5;
+
+            row <= cameraRow + VisibleRows + 5;
+
+            row++)
 
             {
 
-                int y = startY + row * CellSize;
+                int y = (int)camera.GetScreenY(row, CellSize);
 
                 graphics.DrawLine(
 
                 gridPen,
 
-                startX,
+                0,
 
                 y,
 
-                startX + Columns * CellSize,
+                Columns * CellSize,
 
                 y);
 
@@ -371,200 +492,169 @@ public class GameRenderer
 
     }
 
-    /// <summary>
-
-    /// Отрисовывает игрового персонажа.
-
-    /// </summary>
-
-    /// <param name="graphics">Объект для рисования.</param>
-
-    /// <param name="areaSize">Размер области рисования.</param>
-
-    /// <param name="player">Игровой персонаж.</param>
-
-    public void DrawPlayer(
-
-    Graphics graphics,
-
-    Size areaSize,
-
-    Player player)
-
-    {
-
-        int boardWidth = Columns * CellSize;
-
-        int boardHeight = Rows * CellSize;
-
-        int startX = (areaSize.Width - boardWidth) / 2;
-
-        int startY = (areaSize.Height - boardHeight) / 2;
-
-        int x = startX + (int)(player.VisualColumn * CellSize);
-
-        int y = startY + (int)(player.VisualRow * CellSize);
-
-        using (SolidBrush bodyBrush =
-
-        new SolidBrush(Color.Gold))
-
-        {
-
-            graphics.FillEllipse(
-
-            bodyBrush,
-
-            x + 10,
-
-            y + 8,
-
-            40,
-
-            44);
-
-        }
-
-        using (SolidBrush eyeBrush =
-
-        new SolidBrush(Color.Black))
-
-        {
-
-            graphics.FillEllipse(
-
-            eyeBrush,
-
-            x + 20,
-
-            y + 20,
-
-            5,
-
-            5);
-
-            graphics.FillEllipse(
-
-            eyeBrush,
-
-            x + 35,
-
-            y + 20,
-
-            5,
-
-            5);
-
-        }
-
-        using (SolidBrush beakBrush =
-
-        new SolidBrush(Color.OrangeRed))
-
-        {
-
-            Point[] beakPoints =
-
-            {
-
-new Point(x + 25, y + 30),
-
-new Point(x + 35, y + 30),
-
-new Point(x + 30, y + 38)
-
-};
-
-            graphics.FillPolygon(beakBrush, beakPoints);
-
-        }
-
-    }
-    /// <summary>
-
-    /// Отрисовывает все автомобили на игровом поле.
-
-    /// </summary>
-
-    /// <param name="graphics">Объект для рисования.</param>
-
-    /// <param name="areaSize">Размер области рисования.</param>
-
-    /// <param name="vehicles">Список автомобилей.</param>
-
     public void DrawVehicles(
 
     Graphics graphics,
 
-    Size areaSize,
+    IEnumerable<Vehicle> vehicles,
 
-    List<Vehicle> vehicles)
+    Camera2D camera)
 
     {
 
-        const int cellSize = 60;
-
-        int startX = (areaSize.Width - 10 * cellSize) / 2;
-
-        int startY = (areaSize.Height - 7 * cellSize) / 2;
+        graphics.SmoothingMode = SmoothingMode.AntiAlias;
 
         foreach (Vehicle vehicle in vehicles)
 
         {
 
-            int x = startX + (int)(vehicle.Position * cellSize);
+            float x = vehicle.Position * CellSize;
 
-            int y = startY + vehicle.Row * cellSize;
+            float y = camera.GetScreenY(
 
-            int width = (int)(vehicle.Width * cellSize);
+            vehicle.Row,
 
-            Rectangle carRectangle = new Rectangle(
+            CellSize);
+
+            float width = vehicle.Width * CellSize;
+
+            RectangleF shadow = new RectangleF(
 
             x + 3,
 
+            y + 13,
+
+            width,
+
+            36);
+
+            using (SolidBrush shadowBrush =
+
+            new SolidBrush(Color.FromArgb(65, 0, 0, 0)))
+
+            {
+
+                graphics.FillEllipse(shadowBrush, shadow);
+
+            }
+
+            RectangleF body = new RectangleF(
+
+            x,
+
             y + 10,
 
-            width - 6,
+            width,
 
-            40);
+            35);
 
-            using (SolidBrush carBrush =
+            // Основной кузов.
+
+            using (SolidBrush bodyBrush =
 
             new SolidBrush(vehicle.Color))
 
             {
 
-                graphics.FillRectangle(
+                FillRoundedRectangle(
 
-                carBrush,
+                graphics,
 
-                carRectangle);
+                bodyBrush,
+
+                body,
+
+                9);
 
             }
 
-            using (SolidBrush windowBrush =
+            // Нижняя тёмная часть кузова.
 
-            new SolidBrush(Color.LightBlue))
+            using (SolidBrush darkBrush =
+
+            new SolidBrush(Color.FromArgb(100, 0, 0, 0)))
 
             {
 
                 graphics.FillRectangle(
 
-                windowBrush,
+                darkBrush,
 
-                x + 12,
+                x + 5,
 
-                y + 15,
+                y + 36,
 
-                width - 24,
+                width - 10,
 
-                12);
+                7);
 
             }
+
+            // Кабина.
+
+            RectangleF cabin = new RectangleF(
+
+            x + width * 0.25f,
+
+            y + 3,
+
+            width * 0.5f,
+
+            28);
+
+            using (SolidBrush cabinBrush =
+
+            new SolidBrush(Color.FromArgb(225, 235, 240, 245)))
+
+            {
+
+                FillRoundedRectangle(
+
+                graphics,
+
+                cabinBrush,
+
+                cabin,
+
+                6);
+
+            }
+
+            // Стекло.
+
+            RectangleF window = new RectangleF(
+
+            cabin.X + 3,
+
+            cabin.Y + 3,
+
+            cabin.Width - 6,
+
+            cabin.Height - 8);
+
+            using (SolidBrush glassBrush =
+
+            new SolidBrush(Color.FromArgb(75, 145, 180)))
+
+            {
+
+                FillRoundedRectangle(
+
+                graphics,
+
+                glassBrush,
+
+                window,
+
+                4);
+
+            }
+
+            // Колёса.
 
             using (SolidBrush wheelBrush =
 
-            new SolidBrush(Color.Black))
+            new SolidBrush(Color.FromArgb(25, 27, 30)))
 
             {
 
@@ -572,59 +662,157 @@ new Point(x + 30, y + 38)
 
                 wheelBrush,
 
-                x + 10,
+                x + 7,
 
-                y + 43,
+                y + 7,
 
                 12,
 
-                12);
+                15);
 
                 graphics.FillEllipse(
 
                 wheelBrush,
 
-                x + width - 22,
+                x + width - 19,
 
-                y + 43,
+                y + 7,
 
                 12,
 
-                12);
+                15);
+
+                graphics.FillEllipse(
+
+                wheelBrush,
+
+                x + 7,
+
+                y + 36,
+
+                12,
+
+                15);
+
+                graphics.FillEllipse(
+
+                wheelBrush,
+
+                x + width - 19,
+
+                y + 36,
+
+                12,
+
+                15);
+
+            }
+
+            // Фары.
+
+            using (SolidBrush lightBrush =
+
+            new SolidBrush(Color.FromArgb(255, 255, 220, 110)))
+
+            {
+
+                graphics.FillEllipse(
+
+                lightBrush,
+
+                x + 3,
+
+                y + 15,
+
+                5,
+
+                7);
+
+                graphics.FillEllipse(
+
+                lightBrush,
+
+                x + width - 8,
+
+                y + 15,
+
+                5,
+
+                7);
+
+            }
+
+            // Контур кузова.
+
+            using (Pen outlinePen =
+
+            new Pen(Color.FromArgb(90, 0, 0, 0), 1.5f))
+
+            {
+
+                DrawRoundedRectangle(
+
+                graphics,
+
+                outlinePen,
+
+                body,
+
+                9);
 
             }
 
         }
+
     }
-    /// <summary>
 
-    /// Отображает все брёвна на игровом поле.
+    public void DrawLogs(
 
-    /// </summary>
+    Graphics graphics,
 
-    /// <param name="graphics">Объект для рисования.</param>
+    IEnumerable<Log> logs,
 
-    /// <param name="size">Размер игровой области.</param>
-
-    /// <param name="logs">Список брёвен.</param>
-
-    public void DrawLogs(Graphics graphics, Size size, List<Log> logs)
+    Camera2D camera)
 
     {
 
-        int cellSize = 60;
+        graphics.SmoothingMode = SmoothingMode.AntiAlias;
 
         foreach (Log log in logs)
 
         {
 
-            float x = log.Position * cellSize;
+            float x = log.Position * CellSize;
 
-            float y = log.Row * cellSize;
+            float y = camera.GetScreenY(
 
-            float width = log.Width * cellSize;
+            log.Row,
 
-            RectangleF logRectangle = new RectangleF(
+            CellSize);
+
+            float width = log.Width * CellSize;
+
+            RectangleF shadow = new RectangleF(
+
+            x + 3,
+
+            y + 35,
+
+            width,
+
+            17);
+
+            using (SolidBrush shadowBrush =
+
+            new SolidBrush(Color.FromArgb(65, 0, 0, 0)))
+
+            {
+
+                graphics.FillEllipse(shadowBrush, shadow);
+
+            }
+
+            RectangleF body = new RectangleF(
 
             x,
 
@@ -632,80 +820,508 @@ new Point(x + 30, y + 38)
 
             width,
 
-            34
+            32);
 
-            );
+            // Основная древесина.
 
-            using (SolidBrush brush = new SolidBrush(log.Color))
+            using (LinearGradientBrush woodBrush =
+
+            new LinearGradientBrush(
+
+            body,
+
+            Color.FromArgb(181, 117, 61),
+
+            Color.FromArgb(105, 61, 33),
+
+            LinearGradientMode.Vertical))
 
             {
 
-                graphics.FillRectangle(brush, logRectangle);
+                FillRoundedRectangle(
+
+                graphics,
+
+                woodBrush,
+
+                body,
+
+                13);
 
             }
 
-            using (Pen outline = new Pen(Color.FromArgb(80, 35, 10), 3))
+            // Текстура коры.
+
+            using (Pen texturePen =
+
+            new Pen(Color.FromArgb(120, 85, 45, 25), 2))
 
             {
 
-                graphics.DrawRectangle(
+                for (int i = 1; i < 7; i++)
 
-                outline,
+                {
+
+                    float lineX = x + width * i / 8;
+
+                    graphics.DrawLine(
+
+                    texturePen,
+
+                    lineX,
+
+                    y + 18,
+
+                    lineX + 4,
+
+                    y + 39);
+
+                }
+
+            }
+
+            // Торцы брёвен.
+
+            using (SolidBrush endBrush =
+
+            new SolidBrush(Color.FromArgb(225, 190, 137, 82)))
+
+            {
+
+                graphics.FillEllipse(
+
+                endBrush,
 
                 x,
 
                 y + 13,
 
-                width,
+                22,
 
-                34
+                32);
 
-                );
+                graphics.FillEllipse(
+
+                endBrush,
+
+                x + width - 22,
+
+                y + 13,
+
+                22,
+
+                32);
 
             }
 
-            using (Pen detail = new Pen(Color.BurlyWood, 2))
+            using (Pen endPen =
+
+            new Pen(Color.FromArgb(130, 93, 52, 29), 2))
 
             {
 
-                graphics.DrawLine(
+                graphics.DrawEllipse(
 
-                detail,
+                endPen,
 
-                x + 8,
+                x + 4,
 
-                y + 23,
+                y + 19,
 
-                x + width - 8,
+                13,
 
-                y + 23
+                20);
 
-                );
+                graphics.DrawEllipse(
 
-                graphics.DrawLine(
+                endPen,
 
-                detail,
+                x + width - 18,
 
-                x + 8,
+                y + 19,
 
-                y + 37,
+                13,
 
-                x + width - 8,
+                20);
 
-                y + 37
+            }
 
-                );
+            using (Pen outlinePen =
+
+            new Pen(Color.FromArgb(110, 55, 35, 20), 2))
+
+            {
+
+                DrawRoundedRectangle(
+
+                graphics,
+
+                outlinePen,
+
+                body,
+
+                13);
 
             }
 
         }
+
     }
+
+    public void DrawPlayer(
+
+    Graphics graphics,
+
+    Player player,
+
+    Camera2D camera)
+
+    {
+
+        graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
+        float x = player.VisualColumn * CellSize;
+
+        float y = camera.GetScreenY(
+
+        player.VisualRow,
+
+        CellSize);
+
+        y -= player.JumpOffset;
+
+        // Тень персонажа.
+
+        using (SolidBrush shadowBrush =
+
+        new SolidBrush(Color.FromArgb(65, 0, 0, 0)))
+
+        {
+
+            graphics.FillEllipse(
+
+            shadowBrush,
+
+            x + 10,
+
+            y + 43 + player.JumpOffset,
+
+            40,
+
+            12);
+
+        }
+
+        // Ноги.
+
+        using (SolidBrush legBrush =
+
+        new SolidBrush(Color.FromArgb(225, 115, 65, 35)))
+
+        {
+
+            graphics.FillEllipse(
+
+            legBrush,
+
+            x + 16,
+
+            y + 39,
+
+            10,
+
+            13);
+
+            graphics.FillEllipse(
+
+            legBrush,
+
+            x + 34,
+
+            y + 39,
+
+            10,
+
+            13);
+
+        }
+
+        // Тело.
+
+        RectangleF body = new RectangleF(
+
+        x + 10,
+
+        y + 12,
+
+        40,
+
+        35);
+
+        using (SolidBrush bodyBrush =
+
+        new SolidBrush(Color.FromArgb(250, 245, 238)))
+
+        {
+
+            FillRoundedRectangle(
+
+            graphics,
+
+            bodyBrush,
+
+            body,
+
+            15);
+
+        }
+
+        // Голова.
+
+        using (SolidBrush headBrush =
+
+        new SolidBrush(Color.FromArgb(255, 255, 250, 235)))
+
+        {
+
+            graphics.FillEllipse(
+
+            headBrush,
+
+            x + 12,
+
+            y + 1,
+
+            36,
+
+            35);
+
+        }
+
+        // Гребешок.
+
+        using (SolidBrush crestBrush =
+
+        new SolidBrush(Color.FromArgb(225, 205, 55, 48)))
+
+        {
+
+            graphics.FillEllipse(
+
+            crestBrush,
+
+            x + 20,
+
+            y - 3,
+
+            10,
+
+            12);
+
+            graphics.FillEllipse(
+
+            crestBrush,
+
+            x + 29,
+
+            y - 5,
+
+            10,
+
+            13);
+
+        }
+
+        // Клюв.
+
+        PointF[] beak =
+
+        {
+
+new PointF(x + 43, y + 19),
+
+new PointF(x + 56, y + 24),
+
+new PointF(x + 43, y + 29)
+
+};
+
+        using (SolidBrush beakBrush =
+
+        new SolidBrush(Color.FromArgb(255, 190, 130, 35)))
+
+        {
+
+            graphics.FillPolygon(beakBrush, beak);
+
+        }
+
+        // Глаза.
+
+        using (SolidBrush eyeBrush =
+
+        new SolidBrush(Color.FromArgb(35, 35, 35)))
+
+        {
+
+            graphics.FillEllipse(
+
+            eyeBrush,
+
+            x + 34,
+
+            y + 13,
+
+            5,
+
+            7);
+
+        }
+
+        // Контур головы.
+
+        using (Pen outlinePen =
+
+        new Pen(Color.FromArgb(90, 80, 65, 45), 1.5f))
+
+        {
+
+            graphics.DrawEllipse(
+
+            outlinePen,
+
+            x + 12,
+
+            y + 1,
+
+            36,
+
+            35);
+
+        }
+
+    }
+
+    private void FillRoundedRectangle(
+
+    Graphics graphics,
+
+    Brush brush,
+
+    RectangleF rectangle,
+
+    float radius)
+
+    {
+
+        using (GraphicsPath path =
+
+        CreateRoundedPath(rectangle, radius))
+
+        {
+
+            graphics.FillPath(brush, path);
+
+        }
+
+    }
+
+    private void DrawRoundedRectangle(
+
+    Graphics graphics,
+
+    Pen pen,
+
+    RectangleF rectangle,
+
+    float radius)
+
+    {
+
+        using (GraphicsPath path =
+
+        CreateRoundedPath(rectangle, radius))
+
+        {
+
+            graphics.DrawPath(pen, path);
+
+        }
+
+    }
+
+    private GraphicsPath CreateRoundedPath(
+
+    RectangleF rectangle,
+
+    float radius)
+
+    {
+
+        GraphicsPath path = new GraphicsPath();
+
+        float diameter = radius * 2;
+
+        path.AddArc(
+
+        rectangle.X,
+
+        rectangle.Y,
+
+        diameter,
+
+        diameter,
+
+        180,
+
+        90);
+
+        path.AddArc(
+
+        rectangle.Right - diameter,
+
+        rectangle.Y,
+
+        diameter,
+
+        diameter,
+
+        270,
+
+        90);
+
+        path.AddArc(
+
+        rectangle.Right - diameter,
+
+        rectangle.Bottom - diameter,
+
+        diameter,
+
+        diameter,
+
+        0,
+
+        90);
+
+        path.AddArc(
+
+        rectangle.X,
+
+        rectangle.Bottom - diameter,
+
+        diameter,
+
+        diameter,
+
+        90,
+
+        90);
+
+        path.CloseFigure();
+
+        return path;
+
+    }
+
 }
-
-
-
-
-
-
-
-
