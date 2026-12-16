@@ -596,8 +596,116 @@ new Point(x + 30, y + 38)
 
         }
     }
+    /// <summary>
+
+    /// Отображает все брёвна на игровом поле.
+
+    /// </summary>
+
+    /// <param name="graphics">Объект для рисования.</param>
+
+    /// <param name="size">Размер игровой области.</param>
+
+    /// <param name="logs">Список брёвен.</param>
+
+    public void DrawLogs(Graphics graphics, Size size, List<Log> logs)
+
+    {
+
+        int cellSize = 60;
+
+        foreach (Log log in logs)
+
+        {
+
+            float x = log.Position * cellSize;
+
+            float y = log.Row * cellSize;
+
+            float width = log.Width * cellSize;
+
+            RectangleF logRectangle = new RectangleF(
+
+            x,
+
+            y + 13,
+
+            width,
+
+            34
+
+            );
+
+            using (SolidBrush brush = new SolidBrush(log.Color))
+
+            {
+
+                graphics.FillRectangle(brush, logRectangle);
+
+            }
+
+            using (Pen outline = new Pen(Color.FromArgb(80, 35, 10), 3))
+
+            {
+
+                graphics.DrawRectangle(
+
+                outline,
+
+                x,
+
+                y + 13,
+
+                width,
+
+                34
+
+                );
+
+            }
+
+            using (Pen detail = new Pen(Color.BurlyWood, 2))
+
+            {
+
+                graphics.DrawLine(
+
+                detail,
+
+                x + 8,
+
+                y + 23,
+
+                x + width - 8,
+
+                y + 23
+
+                );
+
+                graphics.DrawLine(
+
+                detail,
+
+                x + 8,
+
+                y + 37,
+
+                x + width - 8,
+
+                y + 37
+
+                );
+
+            }
+
+        }
+    }
 }
 
-    
+
+
+
+
+
 
 

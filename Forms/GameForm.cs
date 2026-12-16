@@ -36,9 +36,17 @@ public class GameForm : Form
 
     private TrafficSystem trafficSystem;
 
+    private RiverSystem riverSystem;
+
     private CollisionSystem collisionSystem;
 
     private Timer gameTimer;
+
+    private Log currentLog;
+
+    private float logMovementRemainder;
+
+    private const float DeltaTime = 0.04f;
 
     /// <summary>
 
@@ -60,13 +68,15 @@ public class GameForm : Form
 
         trafficSystem = new TrafficSystem();
 
+        riverSystem = new RiverSystem();
+
         collisionSystem = new CollisionSystem();
 
         InitializeGameWindow();
 
         InitializeGameTimer();
 
-        this.FormClosed += GameForm_FormClosed;
+        FormClosed += GameForm_FormClosed;
 
     }
 
@@ -80,21 +90,21 @@ public class GameForm : Form
 
     {
 
-        this.Text = "Crossy Adventure - Игра";
+        Text = "Crossy Adventure - Игра";
 
-        this.Size = new Size(1000, 700);
+        Size = new Size(1000, 700);
 
-        this.StartPosition = FormStartPosition.CenterScreen;
+        StartPosition = FormStartPosition.CenterScreen;
 
-        this.BackColor = Color.FromArgb(35, 45, 55);
+        BackColor = Color.FromArgb(35, 45, 55);
 
-        this.FormBorderStyle = FormBorderStyle.FixedSingle;
+        FormBorderStyle = FormBorderStyle.FixedSingle;
 
-        this.MaximizeBox = false;
+        MaximizeBox = false;
 
-        this.KeyPreview = true;
+        KeyPreview = true;
 
-        this.KeyDown += GameForm_KeyDown;
+        KeyDown += GameForm_KeyDown;
 
         gameTitle = new Label();
 
@@ -112,7 +122,7 @@ public class GameForm : Form
 
         statusLabel = new Label();
 
-        statusLabel.Text = "Избегай автомобилей!";
+        statusLabel.Text = "Избегай автомобилей и пересекай реку!";
 
         statusLabel.Font = new Font("Arial", 11, FontStyle.Bold);
 
@@ -120,9 +130,9 @@ public class GameForm : Form
 
         statusLabel.TextAlign = ContentAlignment.MiddleCenter;
 
-        statusLabel.Location = new Point(250, 60);
+        statusLabel.Location = new Point(200, 60);
 
-        statusLabel.Size = new Size(500, 25);
+        statusLabel.Size = new Size(600, 25);
 
         gamePanel = new Panel();
 
@@ -154,13 +164,13 @@ public class GameForm : Form
 
         returnButton.Click += ReturnButton_Click;
 
-        this.Controls.Add(gameTitle);
+        Controls.Add(gameTitle);
 
-        this.Controls.Add(statusLabel);
+        Controls.Add(statusLabel);
 
-        this.Controls.Add(gamePanel);
+        Controls.Add(gamePanel);
 
-        this.Controls.Add(returnButton);
+        Controls.Add(returnButton);
 
     }
 
@@ -198,7 +208,9 @@ public class GameForm : Form
 
     {
 
-        trafficSystem.Update(0.04f);
+        trafficSystem.Update(DeltaTime);
+
+        riverSystem.Update(DeltaTime);
 
         if (collisionSystem.CheckCollision(
 
@@ -208,11 +220,15 @@ public class GameForm : Form
 
         {
 
-            player = new Player(4, 6);
+            ResetPlayer("Столкновение с автомобилем!");
 
-            statusLabel.Text = "Столкновение! Попробуй ещё раз.";
+        }
 
-            statusLabel.ForeColor = Color.OrangeRed;
+        else
+
+        {
+
+            UpdateRiverMovement();
 
         }
 
@@ -222,7 +238,161 @@ public class GameForm : Form
 
     /// <summary>
 
-    /// Отрисовывает игровое поле, транспорт и персонажа.
+    /// Проверяет положение игрока относительно реки
+
+    /// и обеспечивает движение вместе с бревном.
+
+    /// </summary>
+
+    private void UpdateRiverMovement()
+
+    {
+
+        if (player.Row != 3 && player.Row != 4)
+
+        {
+
+            currentLog = null;
+
+            logMovementRemainder = 0;
+
+            return;
+
+        }
+
+        Log supportingLog = FindLogUnderPlayer();
+
+        if (supportingLog == null)
+
+        {
+
+            ResetPlayer("Ты упал в воду!");
+
+            return;
+
+        }
+
+        if (currentLog != supportingLog)
+
+        {
+
+            currentLog = supportingLog;
+
+            logMovementRemainder = 0;
+
+        }
+
+        logMovementRemainder += supportingLog.Speed * DeltaTime;
+
+        while (logMovementRemainder >= 1f)
+
+        {
+
+            int oldColumn = player.Column;
+
+            player.Move(1, 0, 10, 7);
+
+            if (player.Column == oldColumn)
+
+            {
+
+                ResetPlayer("Ты упал в воду!");
+
+                return;
+
+            }
+
+            logMovementRemainder -= 1f;
+
+        }
+
+        while (logMovementRemainder <= -1f)
+
+        {
+
+            int oldColumn = player.Column;
+
+            player.Move(-1, 0, 10, 7);
+
+            if (player.Column == oldColumn)
+
+            {
+
+                ResetPlayer("Ты упал в воду!");
+
+                return;
+
+            }
+
+            logMovementRemainder += 1f;
+
+        }
+
+    }
+
+    /// <summary>
+
+    /// Находит бревно под игроком.
+
+    /// </summary>
+
+    /// <returns>Бревно или null, если опоры нет.</returns>
+
+    private Log FindLogUnderPlayer()
+
+    {
+
+        float playerCenter = player.Column + 0.5f;
+
+        foreach (Log log in riverSystem.GetLogs())
+
+        {
+
+            if (log.Row == player.Row &&
+
+            playerCenter >= log.Position &&
+
+            playerCenter <= log.Position + log.Width)
+
+            {
+
+                return log;
+
+            }
+
+        }
+
+        return null;
+
+    }
+
+    /// <summary>
+
+    /// Возвращает игрока на стартовую позицию.
+
+    /// </summary>
+
+    /// <param name="message">Причина поражения.</param>
+
+    private void ResetPlayer(string message)
+
+    {
+
+        player = new Player(4, 6);
+
+        currentLog = null;
+
+        logMovementRemainder = 0;
+
+        statusLabel.Text = message;
+
+        statusLabel.ForeColor = Color.OrangeRed;
+
+    }
+
+    /// <summary>
+
+    /// Отрисовывает игровое поле, транспорт, брёвна и персонажа.
 
     /// </summary>
 
@@ -247,6 +417,14 @@ public class GameForm : Form
         gamePanel.ClientSize,
 
         trafficSystem.Vehicles);
+
+        gameRenderer.DrawLogs(
+
+        e.Graphics,
+
+        gamePanel.ClientSize,
+
+        riverSystem.GetLogs());
 
         gameRenderer.DrawPlayer(
 
@@ -314,7 +492,11 @@ public class GameForm : Form
 
         }
 
-        statusLabel.Text = "Избегай автомобилей!";
+        currentLog = null;
+
+        logMovementRemainder = 0;
+
+        statusLabel.Text = "Избегай автомобилей и пересекай реку!";
 
         statusLabel.ForeColor = Color.LightGray;
 
@@ -338,7 +520,7 @@ public class GameForm : Form
 
     {
 
-        this.Close();
+        Close();
 
     }
 
@@ -369,4 +551,3 @@ public class GameForm : Form
     }
 
 }
-
