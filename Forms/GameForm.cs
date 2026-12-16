@@ -8,7 +8,6 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-
 /// <summary>
 
 /// Игровая форма Crossy Adventure.
@@ -35,6 +34,12 @@ public class GameForm : Form
 
     private Camera2D camera;
 
+    private AnimationSystem animationSystem;
+
+    private PlayerAnimationController playerAnimation;
+    private bool isGameOverAnimation;
+    private bool wasPlayerMoving;
+
     private Player player;
 
     private WorldGenerator worldGenerator;
@@ -44,6 +49,8 @@ public class GameForm : Form
     private RiverSystem riverSystem;
 
     private CollisionSystem collisionSystem;
+
+    private ScoreSystem scoreSystem;
 
     private Timer gameTimer;
 
@@ -75,6 +82,21 @@ public class GameForm : Form
 
     }
 
+    private void StartDeathAnimation()
+    {
+        if (isGameOverAnimation)
+            return;
+        isGameOverAnimation = true;
+        playerAnimation.StartDeath();
+    }
+
+    private void StartFallingAnimation()
+    {
+        if (isGameOverAnimation) 
+            return;
+        isGameOverAnimation = true;
+        playerAnimation.StartFalling();
+    }
     private void InitializeGame()
 
     {
@@ -82,6 +104,14 @@ public class GameForm : Form
         gameRenderer = new GameRenderer();
 
         camera = new Camera2D();
+
+        animationSystem = new AnimationSystem();
+        
+        gameRenderer.SetAnimationSystem(animationSystem);
+
+        playerAnimation = new PlayerAnimationController();
+        isGameOverAnimation = false;
+        wasPlayerMoving = false;
 
         player = new Player(4, 6);
 
@@ -92,6 +122,8 @@ public class GameForm : Form
         riverSystem = new RiverSystem();
 
         collisionSystem = new CollisionSystem();
+
+        scoreSystem = new ScoreSystem();
 
     }
 
@@ -123,7 +155,7 @@ public class GameForm : Form
 
         statusLabel = new Label();
 
-        statusLabel.Text = "Продвигайтесь вперёд!";
+        statusLabel.Text = "Очки: 0 Рекорд: 0";
 
         statusLabel.Font = new Font("Arial", 12, FontStyle.Bold);
 
@@ -189,6 +221,34 @@ public class GameForm : Form
 
     {
 
+        playerAnimation.Update(DeltaTime);
+        if (isGameOverAnimation)
+        {
+            playerAnimation.Update(DeltaTime);
+
+            if (playerAnimation.IsFinished)
+            {
+                isGameOverAnimation = false;
+                ResetPlayer();
+            }
+            gamePanel.Invalidate();
+            return;
+        }
+        if (player.IsMoving)
+        {
+            if (playerAnimation.CurrentState != PlayerAnimationState.Moving)
+            {
+                playerAnimation.StartMove();
+            }
+        }
+        else if (wasPlayerMoving)
+        {
+            playerAnimation.StartLanding();
+        }
+        wasPlayerMoving = player.IsMoving;
+
+        animationSystem.Update(DeltaTime);
+
         worldGenerator.Update(player.Row);
 
         trafficSystem.Update(
@@ -209,6 +269,10 @@ public class GameForm : Form
 
         player.Update(DeltaTime);
 
+        scoreSystem.Update(player.Row);
+
+        UpdateScoreLabel();
+
         if (collisionSystem.CheckCollision(
 
         player,
@@ -217,7 +281,9 @@ public class GameForm : Form
 
         {
 
-            ResetPlayer();
+            StartDeathAnimation();
+            gamePanel.Invalidate();
+            return;
 
         }
 
@@ -240,6 +306,18 @@ public class GameForm : Form
         DeltaTime);
 
         gamePanel.Invalidate();
+
+    }
+
+    private void UpdateScoreLabel()
+
+    {
+
+        statusLabel.Text =
+
+        "Очки: " + scoreSystem.CurrentScore +
+
+        " Рекорд: " + scoreSystem.BestScore;
 
     }
 
@@ -279,7 +357,8 @@ public class GameForm : Form
 
         {
 
-            ResetPlayer();
+            StartFallingAnimation();
+            return;
 
         }
 
@@ -323,12 +402,20 @@ public class GameForm : Form
 
     {
 
+        playerAnimation.Reset();
+        wasPlayerMoving = false;
+
         player.ResetPosition(4, 6);
 
         trafficSystem.Reset();
+
         riverSystem.Reset();
 
         camera.Reset();
+
+        scoreSystem.ResetRun(6);
+
+        UpdateScoreLabel();
 
     }
 
@@ -358,7 +445,6 @@ public class GameForm : Form
 
         e.Graphics,
 
-
         riverSystem.GetLogs(),
 
         camera);
@@ -369,7 +455,8 @@ public class GameForm : Form
 
         player,
 
-        camera);
+        camera,
+        playerAnimation);
 
     }
 
@@ -450,4 +537,3 @@ public class GameForm : Form
     }
 
 }
-

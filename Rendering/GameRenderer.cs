@@ -32,6 +32,13 @@ public class GameRenderer
 
     private readonly Random random = new Random();
 
+    private AnimationSystem animationSystem;
+
+    public void SetAnimationSystem(AnimationSystem system)
+    {
+        animationSystem = system;
+    }
+
     public void DrawBoard(
 
     Graphics graphics,
@@ -324,13 +331,25 @@ public class GameRenderer
 
     private void DrawRiver(
 
-    Graphics graphics,
+Graphics graphics,
 
-    Rectangle area,
+Rectangle area,
 
-    int row)
+int row)
 
     {
+
+        float time = animationSystem == null
+
+        ? 0f
+
+        : animationSystem.WaterPhase;
+
+        float shineTime = animationSystem == null
+
+        ? 0f
+
+        : animationSystem.ShinePhase;
 
         using (LinearGradientBrush brush =
 
@@ -338,9 +357,9 @@ public class GameRenderer
 
         area,
 
-        Color.FromArgb(49, 157, 211),
+        Color.FromArgb(55, 175, 220),
 
-        Color.FromArgb(22, 99, 164),
+        Color.FromArgb(15, 85, 155),
 
         LinearGradientMode.Vertical))
 
@@ -350,23 +369,65 @@ public class GameRenderer
 
         }
 
-        // Волны и блики.
+        // Движущиеся полосы течения.
+
+        for (int i = 0; i < 5; i++)
+
+        {
+
+            float offset = (time * 22f + i * 95f) % (Columns * CellSize + 100);
+
+            float x = offset - 50;
+
+            float y = area.Y + 8 + i * 11;
+
+            using (Pen currentPen =
+
+            new Pen(Color.FromArgb(35, 185, 235, 255), 3))
+
+            {
+
+                graphics.DrawArc(
+
+                currentPen,
+
+                x,
+
+                y,
+
+                65,
+
+                13,
+
+                10,
+
+                155);
+
+            }
+
+        }
+
+        // Светлые волны.
 
         for (int column = 0; column < Columns; column++)
 
         {
 
-            int x = column * CellSize + 10 +
+            float phase = time + column * 0.8f + row * 0.35f;
 
-            Math.Abs((row * 13 + column * 7) % 25);
+            float x = column * CellSize +
 
-            int y = area.Y + 13 +
+            10 +
 
-            Math.Abs((row * 11 + column * 9) % 30);
+            (float)Math.Sin(phase) * 12f;
+
+            float y = area.Y + 12 +
+
+            (float)Math.Sin(phase * 0.7f) * 8f;
 
             using (Pen wavePen =
 
-            new Pen(Color.FromArgb(100, 205, 240, 255), 2))
+            new Pen(Color.FromArgb(105, 205, 240, 255), 2))
 
             {
 
@@ -378,7 +439,7 @@ public class GameRenderer
 
                 y,
 
-                24,
+                25,
 
                 9,
 
@@ -390,9 +451,99 @@ public class GameRenderer
 
         }
 
+        // Перемещающиеся блики.
+
+        for (int i = 0; i < 12; i++)
+
+        {
+
+            float phase = shineTime + i * 1.7f + row;
+
+            float x = (i * 83 + time * 35f) %
+
+            (Columns * CellSize - 12);
+
+            float y = area.Y + 8 +
+
+            (float)((Math.Sin(phase) + 1f) * 19f);
+
+            float pulse = (float)((Math.Sin(phase * 2f) + 1f) / 2f);
+
+            int alpha = 45 + (int)(pulse * 115);
+
+            using (SolidBrush shineBrush =
+
+            new SolidBrush(Color.FromArgb(
+
+            alpha,
+
+            225,
+
+            250,
+
+            255)))
+
+            {
+
+                graphics.FillEllipse(
+
+                shineBrush,
+
+                x,
+
+                y,
+
+                9 + pulse * 5,
+
+                3 + pulse * 2);
+
+            }
+
+        }
+
+        // Мелкая рябь.
+
+        for (int i = 0; i < 8; i++)
+
+        {
+
+            float phase = time * 1.3f + i * 2.1f;
+
+            float x = (i * 107 + time * 18f) %
+
+            (Columns * CellSize - 15);
+
+            float y = area.Y + 5 +
+
+            (float)((Math.Sin(phase) + 1f) * 23f);
+
+            using (Pen ripplePen =
+
+            new Pen(Color.FromArgb(65, 220, 245, 255), 1))
+
+            {
+
+                graphics.DrawEllipse(
+
+                ripplePen,
+
+                x,
+
+                y,
+
+                12,
+
+                5);
+
+            }
+
+        }
+
+        // Границы воды.
+
         using (Pen borderPen =
 
-        new Pen(Color.FromArgb(80, 180, 230, 255), 2))
+        new Pen(Color.FromArgb(100, 180, 230, 255), 2))
 
         {
 
@@ -650,61 +801,69 @@ public class GameRenderer
 
             }
 
-            // Колёса.
+            // Колёса с анимацией вращения.
 
-            using (SolidBrush wheelBrush =
+            float wheelPhase = animationSystem == null
 
-            new SolidBrush(Color.FromArgb(25, 27, 30)))
+            ? 0f
+
+            : animationSystem.WheelPhase;
+
+            DrawAnimatedWheel(graphics, x + 7, y + 7, wheelPhase);
+
+            DrawAnimatedWheel(graphics, x + width - 19, y + 7, wheelPhase);
+
+            DrawAnimatedWheel(graphics, x + 7, y + 36, wheelPhase);
+
+            DrawAnimatedWheel(graphics, x + width - 19, y + 36, wheelPhase);
+
+            // Свет фар.
+
+            float lightPulse = animationSystem == null
+
+            ? 0.5f
+
+            : (float)((Math.Sin(animationSystem.ShinePhase * 2f) + 1f) / 2f);
+
+            int lightAlpha = 170 + (int)(lightPulse * 85);
+
+            using (SolidBrush glowBrush =
+
+            new SolidBrush(Color.FromArgb(
+
+            45 + (int)(lightPulse * 35),
+
+            255,
+
+            220,
+
+            100)))
 
             {
 
-                graphics.FillEllipse(
+                graphics.FillEllipse(glowBrush, x - 2, y + 10, 15, 17);
 
-                wheelBrush,
+                graphics.FillEllipse(glowBrush, x + width - 13, y + 10, 15, 17);
 
-                x + 7,
+            }
 
-                y + 7,
+            using (SolidBrush lightBrush =
 
-                12,
+            new SolidBrush(Color.FromArgb(
 
-                15);
+            lightAlpha,
 
-                graphics.FillEllipse(
+            255,
 
-                wheelBrush,
+            240,
 
-                x + width - 19,
+            150)))
 
-                y + 7,
+            {
 
-                12,
+                graphics.FillEllipse(lightBrush, x + 3, y + 15, 5, 7);
 
-                15);
-
-                graphics.FillEllipse(
-
-                wheelBrush,
-
-                x + 7,
-
-                y + 36,
-
-                12,
-
-                15);
-
-                graphics.FillEllipse(
-
-                wheelBrush,
-
-                x + width - 19,
-
-                y + 36,
-
-                12,
-
-                15);
+                graphics.FillEllipse(lightBrush, x + width - 8, y + 15, 5, 7);
 
             }
 
@@ -766,6 +925,83 @@ public class GameRenderer
 
     }
 
+    private void DrawAnimatedWheel(
+
+Graphics graphics,
+
+float x,
+
+float y,
+
+float phase)
+
+    {
+
+        RectangleF wheel = new RectangleF(
+
+        x,
+
+        y,
+
+        12,
+
+        15);
+
+        using (SolidBrush wheelBrush =
+
+        new SolidBrush(Color.FromArgb(25, 27, 30)))
+
+        {
+
+            graphics.FillEllipse(wheelBrush, wheel);
+
+        }
+
+        float centerX = x + 6;
+
+        float centerY = y + 7.5f;
+
+        using (SolidBrush hubBrush =
+
+        new SolidBrush(Color.FromArgb(145, 150, 155)))
+
+        {
+
+            graphics.FillEllipse(
+
+            hubBrush,
+
+            centerX - 2,
+
+            centerY - 2,
+
+            4,
+
+            4);
+
+        }
+
+        GraphicsState state = graphics.Save();
+
+        graphics.TranslateTransform(centerX, centerY);
+
+        graphics.RotateTransform(phase * 180f / (float)Math.PI);
+
+        using (Pen spokePen =
+
+        new Pen(Color.FromArgb(160, 185, 190, 195), 1))
+
+        {
+
+            graphics.DrawLine(spokePen, -3, 0, 3, 0);
+
+            graphics.DrawLine(spokePen, 0, -5, 0, 5);
+
+        }
+
+        graphics.Restore(state);
+
+    }
     public void DrawLogs(
 
     Graphics graphics,
@@ -789,6 +1025,13 @@ public class GameRenderer
             log.Row,
 
             CellSize);
+
+            float logPhase = animationSystem == null
+                ? 0f
+                : animationSystem.LogPhase;
+
+            y += (float)Math.Sin(
+                logPhase + log.Position * 0.5f) * 2f;
 
             float width = log.Width * CellSize;
 
@@ -967,8 +1210,136 @@ public class GameRenderer
         }
 
     }
+    /// <summary>
+
+    /// Отображает игрока с учетом текущей анимации.
+
+    /// </summary>
 
     public void DrawPlayer(
+
+    Graphics graphics,
+
+    Player player,
+
+    Camera2D camera,
+
+    PlayerAnimationController animation)
+
+    {
+
+        float centerX = (player.VisualColumn + 0.5f) * CellSize;
+
+        float centerY = camera.GetScreenY(player.VisualRow, CellSize)
+
+        + CellSize / 2f - player.JumpOffset;
+
+        float scaleX = 1f;
+
+        float scaleY = 1f;
+
+        float angle = 0f;
+
+        float shiftY = 0f;
+
+        if (animation != null)
+
+        {
+
+            float progress = animation.Progress;
+
+            switch (animation.CurrentState)
+
+            {
+
+                case PlayerAnimationState.Moving:
+
+                    float jump = (float)Math.Sin(progress * Math.PI);
+
+                    shiftY = -jump * 5f;
+
+                    scaleX = 1f + jump * 0.05f;
+
+                    scaleY = 1f - jump * 0.08f;
+
+                    break;
+
+                case PlayerAnimationState.Landing:
+
+                    float land = (float)Math.Sin(progress * Math.PI);
+
+                    scaleX = 1f + land * 0.12f;
+
+                    scaleY = 1f - land * 0.18f;
+
+                    break;
+
+                case PlayerAnimationState.Falling:
+
+                    angle = 20f * progress;
+
+                    shiftY = 25f * progress;
+
+                    scaleY = 1f - 0.45f * progress;
+
+                    break;
+
+                case PlayerAnimationState.Dying:
+
+                    angle = 90f * progress;
+
+                    shiftY = 8f * progress;
+
+                    scaleX = 1f - 0.2f * progress;
+
+                    scaleY = 1f - 0.25f * progress;
+
+                    break;
+
+            }
+
+        }
+
+        float radians = angle * (float)Math.PI / 180f;
+
+        float cos = (float)Math.Cos(radians);
+
+        float sin = (float)Math.Sin(radians);
+
+        float m11 = scaleX * cos;
+
+        float m12 = scaleX * sin;
+
+        float m21 = -scaleY * sin;
+
+        float m22 = scaleY * cos;
+
+        float dx = centerX - centerX * m11 - centerY * m21;
+
+        float dy = centerY + shiftY - centerX * m12 - centerY * m22;
+
+        System.Drawing.Drawing2D.GraphicsState state =
+
+        graphics.Save();
+
+        using (System.Drawing.Drawing2D.Matrix matrix =
+
+        new System.Drawing.Drawing2D.Matrix(
+
+        m11, m12, m21, m22, dx, dy))
+
+        {
+
+            graphics.Transform = matrix;
+
+            DrawPlayerBody(graphics, player, camera);
+
+        }
+
+        graphics.Restore(state);
+
+    }
+    public void DrawPlayerBody(
 
     Graphics graphics,
 

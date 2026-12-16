@@ -67,8 +67,11 @@
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Rendering\Camera2D.cs" />
     <Compile Include="Rendering\GameRenderer.cs" />
+    <Compile Include="Systems\AnimationSystems.cs" />
     <Compile Include="Systems\CollisionSystem.cs" />
+    <Compile Include="Systems\PlayerAnimationController.cs" />
     <Compile Include="Systems\RiverSystem.cs" />
+    <Compile Include="Systems\ScoreSystem.cs" />
     <Compile Include="Systems\TrafficSystems.cs" />
     <Compile Include="World\WorldGenerator.cs" />
     <EmbeddedResource Include="Properties\Resources.resx">
