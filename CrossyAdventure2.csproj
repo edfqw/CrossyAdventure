@@ -50,6 +50,7 @@
   <ItemGroup>
     <Compile Include="Entities\Log.cs" />
     <Compile Include="Entities\Player.cs" />
+    <Compile Include="Entities\Train.cs" />
     <Compile Include="Entities\Vehicle.cs" />
     <Compile Include="Forms\DoubleBufferedPanel.cs">
       <SubType>Component</SubType>
@@ -70,9 +71,11 @@
     <Compile Include="Systems\AnimationSystems.cs" />
     <Compile Include="Systems\CollisionSystem.cs" />
     <Compile Include="Systems\PlayerAnimationController.cs" />
+    <Compile Include="Systems\RailwaySystem.cs" />
     <Compile Include="Systems\RiverSystem.cs" />
     <Compile Include="Systems\ScoreSystem.cs" />
     <Compile Include="Systems\TrafficSystems.cs" />
+    <Compile Include="Systems\TrainSmokeSystem.cs" />
     <Compile Include="World\WorldGenerator.cs" />
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>

@@ -1,5 +1,6 @@
 ﻿using CrossyAdventure2;
 using CrossyAdventure2.CrossyAdventure2;
+using CrossyAdventure2.Systems;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -47,6 +48,10 @@ public class GameForm : Form
     private TrafficSystem trafficSystem;
 
     private RiverSystem riverSystem;
+
+    private RailwaySystem railwaySystem;
+
+    private TrainSmokeSystem trainSmokeSystem;
 
     private CollisionSystem collisionSystem;
 
@@ -96,6 +101,7 @@ public class GameForm : Form
             return;
         isGameOverAnimation = true;
         playerAnimation.StartFalling();
+
     }
     private void InitializeGame()
 
@@ -113,11 +119,17 @@ public class GameForm : Form
         isGameOverAnimation = false;
         wasPlayerMoving = false;
 
+
         player = new Player(4, 6);
 
         worldGenerator = new WorldGenerator();
 
         trafficSystem = new TrafficSystem();
+
+        railwaySystem = new RailwaySystem();
+         
+        trainSmokeSystem = new TrainSmokeSystem();
+        gameRenderer.SetTrainSmokeSystem(trainSmokeSystem);
 
         riverSystem = new RiverSystem();
 
@@ -222,6 +234,7 @@ public class GameForm : Form
     {
 
         playerAnimation.Update(DeltaTime);
+        trainSmokeSystem.Update(DeltaTime);
         if (isGameOverAnimation)
         {
             playerAnimation.Update(DeltaTime);
@@ -249,7 +262,10 @@ public class GameForm : Form
 
         animationSystem.Update(DeltaTime);
 
+
         worldGenerator.Update(player.Row);
+
+        trainSmokeSystem.Update(DeltaTime);
 
         trafficSystem.Update(
 
@@ -267,11 +283,24 @@ public class GameForm : Form
 
         player.Row);
 
+        railwaySystem.Update(
+            DeltaTime,
+            worldGenerator,
+            player.Row);
+        UpdateTrainEffects();
+
         player.Update(DeltaTime);
 
         scoreSystem.Update(player.Row);
 
         UpdateScoreLabel();
+
+        if (railwaySystem.CheckCollision(player))
+        {
+            StartDeathAnimation();
+            gamePanel.Invalidate();
+            return;
+        }
 
         if (collisionSystem.CheckCollision(
 
@@ -321,6 +350,68 @@ public class GameForm : Form
 
     }
 
+    private void UpdateTrainEffects()
+
+    {
+
+        foreach (Train train in railwaySystem.Trains)
+
+        {
+
+            float locomotiveX;
+
+            float smokeX;
+
+            if (train.DirectionRight)
+
+            {
+
+                locomotiveX = train.Position;
+
+                smokeX = locomotiveX + 0.75f;
+
+            }
+
+            else
+
+            {
+
+                locomotiveX = train.Position - 2.2f;
+
+                smokeX = locomotiveX + 1.45f;
+
+            }
+
+            // Координата строки уже на экране с учётом камеры.
+
+            float screenY = camera.GetScreenY(
+
+            train.Row,
+
+            CellSize);
+
+            trainSmokeSystem.EmitSmoke(
+
+            smokeX * CellSize,
+
+            screenY,
+
+            train.DirectionRight,
+
+            DeltaTime);
+
+            trainSmokeSystem.EmitSteam(
+
+            locomotiveX * CellSize,
+
+            screenY + 10,
+
+            DeltaTime);
+
+        }
+
+    }
+
     private void UpdateRiverMovement()
 
     {
@@ -341,7 +432,7 @@ public class GameForm : Form
 
         {
 
-            ResetPlayer();
+            StartFallingAnimation();
 
             return;
 
@@ -411,6 +502,10 @@ public class GameForm : Form
 
         riverSystem.Reset();
 
+        railwaySystem.Reset();
+
+        trainSmokeSystem.Reset();
+
         camera.Reset();
 
         scoreSystem.ResetRun(6);
@@ -423,6 +518,10 @@ public class GameForm : Form
 
     {
 
+        gameRenderer.SetRailwayWarnings(railwaySystem.WarningRows);
+
+        // Земля, дороги, реки и железнодорожные пути
+
         gameRenderer.DrawBoard(
 
         e.Graphics,
@@ -433,6 +532,18 @@ public class GameForm : Form
 
         worldGenerator);
 
+        // Задние части туннелей
+
+        gameRenderer.DrawTunnelBack(
+
+        e.Graphics,
+
+        worldGenerator,
+
+        camera);
+
+        // Машины и поезда
+
         gameRenderer.DrawVehicles(
 
         e.Graphics,
@@ -440,6 +551,16 @@ public class GameForm : Form
         trafficSystem.Vehicles,
 
         camera);
+
+        gameRenderer.DrawTrains(
+
+        e.Graphics,
+
+        railwaySystem.Trains,
+
+        camera);
+
+        // Декоративные объекты реки
 
         gameRenderer.DrawLogs(
 
@@ -449,6 +570,18 @@ public class GameForm : Form
 
         camera);
 
+        // Передние части туннелей
+
+        gameRenderer.DrawTunnelFront(
+
+        e.Graphics,
+
+        worldGenerator,
+
+        camera);
+
+        // Игрок
+
         gameRenderer.DrawPlayer(
 
         e.Graphics,
@@ -456,10 +589,12 @@ public class GameForm : Form
         player,
 
         camera,
+
         playerAnimation);
 
-    }
+        trainSmokeSystem.Draw(e.Graphics);
 
+    }
     private void GameForm_KeyDown(object sender, KeyEventArgs e)
 
     {

@@ -1,6 +1,7 @@
 ﻿using CrossyAdventure2;
 using CrossyAdventure2.CrossyAdventure2;
 using CrossyAdventure2.Entities;
+using CrossyAdventure2.Systems;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -33,6 +34,12 @@ public class GameRenderer
     private readonly Random random = new Random();
 
     private AnimationSystem animationSystem;
+    private TrainSmokeSystem trainSmokeSystem;
+
+    public void SetTrainSmokeSystem(TrainSmokeSystem system)
+    {
+        trainSmokeSystem = system;
+    }
 
     public void SetAnimationSystem(AnimationSystem system)
     {
@@ -132,6 +139,963 @@ public class GameRenderer
         {
 
             DrawRiver(graphics, area, row);
+
+        }
+
+        else if (type == LaneType.Railway)
+        {
+            DrawRailway(graphics, row, y);
+        }
+
+    }
+
+
+    private List<int> warningRows = new List<int>();
+
+    public void SetRailwayWarnings(IEnumerable<int> rows)
+    {
+        warningRows = new List<int>(rows);
+    }
+
+    /// <summary>
+
+    /// Отображает железнодорожное полотно со шпалами и рельсами.
+
+    /// </summary>
+    /// 
+
+
+    private void DrawRailway(Graphics graphics, int row, int y)
+
+    {
+
+        Rectangle laneRect = new Rectangle(
+
+        0,
+
+        y,
+
+        Columns * CellSize,
+
+        CellSize);
+
+        // Балласт
+
+        using (LinearGradientBrush ballastBrush =
+
+        new LinearGradientBrush(
+
+        laneRect,
+
+        Color.FromArgb(75, 75, 80),
+
+        Color.FromArgb(45, 45, 50),
+
+        LinearGradientMode.Vertical))
+
+        {
+
+            graphics.FillRectangle(ballastBrush, laneRect);
+
+        }
+
+        // Шпалы
+
+        for (int x = 0; x < Columns * CellSize; x += 22)
+
+        {
+
+            using (SolidBrush sleeperBrush = new SolidBrush(
+
+            Color.FromArgb(105, 65, 40)))
+
+            {
+
+                graphics.FillRectangle(
+
+                sleeperBrush,
+
+                x,
+
+                y + 8,
+
+                12,
+
+                CellSize - 16);
+
+            }
+
+            using (Pen sleeperOutline = new Pen(
+
+            Color.FromArgb(65, 40, 25),
+
+            1f))
+
+            {
+
+                graphics.DrawRectangle(
+
+                sleeperOutline,
+
+                x,
+
+                y + 8,
+
+                12,
+
+                CellSize - 16);
+
+            }
+
+        }
+
+        // Тени рельсов
+
+        using (Pen railShadow = new Pen(
+
+        Color.FromArgb(25, 25, 30),
+
+        10f))
+
+        {
+
+            graphics.DrawLine(
+
+            railShadow,
+
+            0,
+
+            y + 16,
+
+            Columns * CellSize,
+
+            y + 16);
+
+            graphics.DrawLine(
+
+            railShadow,
+
+            0,
+
+            y + CellSize - 16,
+
+            Columns * CellSize,
+
+            y + CellSize - 16);
+
+        }
+
+        // Основные рельсы
+
+        using (Pen railBrush = new Pen(
+
+        Color.FromArgb(190, 195, 205),
+
+        5f))
+
+        {
+
+            graphics.DrawLine(
+
+            railBrush,
+
+            0,
+
+            y + 16,
+
+            Columns * CellSize,
+
+            y + 16);
+
+            graphics.DrawLine(
+
+            railBrush,
+
+            0,
+
+            y + CellSize - 16,
+
+            Columns * CellSize,
+
+            y + CellSize - 16);
+
+        }
+
+        // Блики
+
+        using (Pen railHighlight = new Pen(
+
+        Color.FromArgb(225, 230, 240),
+
+        1.5f))
+
+        {
+
+            graphics.DrawLine(
+
+            railHighlight,
+
+            0,
+
+            y + 14,
+
+            Columns * CellSize,
+
+            y + 14);
+
+            graphics.DrawLine(
+
+            railHighlight,
+
+            0,
+
+            y + CellSize - 14,
+
+            Columns * CellSize,
+
+            y + CellSize - 14);
+
+        }
+
+        // ==========================================
+
+        // ЖЕЛЕЗНОДОРОЖНЫЕ СИГНАЛЫ
+
+        // ==========================================
+
+        bool warningActive = warningRows.Contains(row);
+
+        if (warningActive)
+
+        {
+
+            float pulse = animationSystem == null
+
+            ? 0.5f
+
+            : (float)((Math.Sin(animationSystem.ShinePhase * 5f) + 1f) / 2f);
+
+            int glowAlpha = 65 + (int)(pulse * 100f);
+
+            // Два сигнала по краям полосы
+
+            for (int side = 0; side < 2; side++)
+
+            {
+
+                float signalX = side == 0
+
+                ? 5f
+
+                : Columns * CellSize - 23f;
+
+                float signalY = y + 2f;
+
+                // Свечение
+
+                using (SolidBrush glowBrush = new SolidBrush(
+
+                Color.FromArgb(
+
+                glowAlpha,
+
+                255,
+
+                20,
+
+                20)))
+
+                {
+
+                    graphics.FillEllipse(
+
+                    glowBrush,
+
+                    signalX - 5f,
+
+                    signalY - 5f,
+
+                    28f,
+
+                    28f);
+
+                }
+
+                // Корпус сигнала
+
+                RectangleF signalRect = new RectangleF(
+
+                signalX,
+
+                signalY,
+
+                18f,
+
+                24f);
+
+                using (LinearGradientBrush signalBodyBrush =
+
+                new LinearGradientBrush(
+
+                signalRect,
+
+                Color.FromArgb(65, 65, 70),
+
+                Color.FromArgb(20, 20, 25),
+
+                LinearGradientMode.Vertical))
+
+                {
+
+                    graphics.FillRectangle(
+
+                    signalBodyBrush,
+
+                    signalRect);
+
+                }
+
+                // Контур корпуса
+
+                using (Pen signalOutline = new Pen(
+
+                Color.FromArgb(10, 10, 15),
+
+                2f))
+
+                {
+
+                    graphics.DrawRectangle(
+
+                    signalOutline,
+
+                    signalRect.X,
+
+                    signalRect.Y,
+
+                    signalRect.Width,
+
+                    signalRect.Height);
+
+                }
+
+                // Красная линза
+
+                using (SolidBrush lensBrush = new SolidBrush(
+
+                Color.FromArgb(
+
+                255,
+
+                255,
+
+                35 + (int)(pulse * 25f),
+
+                25)))
+
+                {
+
+                    graphics.FillEllipse(
+
+                    lensBrush,
+
+                    signalX + 3f,
+
+                    signalY + 3f,
+
+                    12f,
+
+                    12f);
+
+                }
+
+                // Блик линзы
+
+                using (Pen lensHighlight = new Pen(
+
+                Color.FromArgb(230, 255, 150, 150),
+
+                1.5f))
+
+                {
+
+                    graphics.DrawArc(
+
+                    lensHighlight,
+
+                    signalX + 4f,
+
+                    signalY + 4f,
+
+                    10f,
+
+                    10f,
+
+                    200f,
+
+                    120f);
+
+                }
+
+            }
+
+        }
+
+    }
+
+    public void DrawTunnelFront(
+
+Graphics graphics,
+
+WorldGenerator worldGenerator,
+
+Camera2D camera)
+
+    {
+
+        int cameraRow = Math.Max(
+
+        0,
+
+        (int)(camera.OffsetY / CellSize));
+
+        int firstRow = Math.Max(0, cameraRow - 5);
+
+        int lastRow = cameraRow + VisibleRows + 5;
+
+        for (int row = firstRow; row <= lastRow; row++)
+
+        {
+
+            WorldLane lane = worldGenerator.GetLane(row);
+
+            if (lane == null || lane.Type != LaneType.Railway)
+
+            {
+
+                continue;
+
+            }
+
+            int y = (int)camera.GetScreenY(row, CellSize);
+
+            DrawTunnelPortal(graphics, 0, y, false);
+
+            DrawTunnelPortal(
+
+            graphics,
+
+            Columns * CellSize - 72,
+
+            y,
+
+            true);
+
+        }
+
+    }
+
+    private void DrawTunnelPortal(
+
+    Graphics graphics,
+
+    int x,
+
+    int y,
+
+    bool rightSide)
+
+    {
+
+        int width = 72;
+
+        // Внешний контур арки
+
+        using (GraphicsPath archPath = new GraphicsPath())
+
+        {
+
+            archPath.AddBezier(
+
+            x,
+
+            y + CellSize - 2,
+
+            x,
+
+            y + 15,
+
+            x + width / 2,
+
+            y - 10,
+
+            x + width,
+
+            y + 15);
+
+            archPath.AddLine(
+
+            x + width,
+
+            y + 15,
+
+            x + width,
+
+            y + CellSize - 2);
+
+            using (Pen shadow = new Pen(
+
+            Color.FromArgb(20, 19, 19),
+
+            17f))
+
+            {
+
+                shadow.LineJoin = LineJoin.Round;
+
+                graphics.DrawPath(shadow, archPath);
+
+            }
+
+            using (Pen stone = new Pen(
+
+            Color.FromArgb(115, 108, 99),
+
+            12f))
+
+            {
+
+                stone.LineJoin = LineJoin.Round;
+
+                graphics.DrawPath(stone, archPath);
+
+            }
+
+            using (Pen highlight = new Pen(
+
+            Color.FromArgb(155, 145, 130),
+
+            3f))
+
+            {
+
+                graphics.DrawPath(highlight, archPath);
+
+            }
+
+        }
+
+        // Каменные опорные колонны
+
+        using (LinearGradientBrush stoneBrush =
+
+        new LinearGradientBrush(
+
+        new Rectangle(x, y, width, CellSize),
+
+        Color.FromArgb(125, 117, 106),
+
+        Color.FromArgb(65, 61, 57),
+
+        LinearGradientMode.Horizontal))
+
+        {
+
+            graphics.FillRectangle(
+
+            stoneBrush,
+
+            x,
+
+            y + 36,
+
+            10,
+
+            CellSize - 36);
+
+            graphics.FillRectangle(
+
+            stoneBrush,
+
+            x + width - 10,
+
+            y + 36,
+
+            10,
+
+            CellSize - 36);
+
+        }
+
+        // Горизонтальные швы кладки
+
+        using (Pen stoneJoint = new Pen(
+
+        Color.FromArgb(65, 49, 45, 40),
+
+        1f))
+
+        {
+
+            for (int i = 0; i < 3; i++)
+
+            {
+
+                int lineY = y + 43 + i * 6;
+
+                graphics.DrawLine(
+
+                stoneJoint,
+
+                x,
+
+                lineY,
+
+                x + 10,
+
+                lineY);
+
+                graphics.DrawLine(
+
+                stoneJoint,
+
+                x + width - 10,
+
+                lineY,
+
+                x + width,
+
+                lineY);
+
+            }
+
+            graphics.DrawLine(
+
+            stoneJoint,
+
+            x + 15,
+
+            y + 12,
+
+            x + 27,
+
+            y + 5);
+
+            graphics.DrawLine(
+
+            stoneJoint,
+
+            x + 43,
+
+            y + 5,
+
+            x + 56,
+
+            y + 12);
+
+        }
+
+        // Нижний каменный фундамент
+
+        using (SolidBrush foundation = new SolidBrush(
+
+        Color.FromArgb(75, 70, 65)))
+
+        {
+
+            graphics.FillRectangle(
+
+            foundation,
+
+            x,
+
+            y + CellSize - 5,
+
+            width,
+
+            5);
+
+        }
+
+    }
+
+    public void DrawTunnelBack(
+
+Graphics graphics,
+
+WorldGenerator worldGenerator,
+
+Camera2D camera)
+
+    {
+
+        int cameraRow = Math.Max(
+
+        0,
+
+        (int)(camera.OffsetY / CellSize));
+
+        int firstRow = Math.Max(0, cameraRow - 5);
+
+        int lastRow = cameraRow + VisibleRows + 5;
+
+        for (int row = firstRow; row <= lastRow; row++)
+
+        {
+
+            WorldLane lane = worldGenerator.GetLane(row);
+
+            if (lane == null || lane.Type != LaneType.Railway)
+
+            {
+
+                continue;
+
+            }
+
+            int y = (int)camera.GetScreenY(row, CellSize);
+
+            // Левый туннель
+
+            DrawTunnelOpening(
+
+            graphics,
+
+            0,
+
+            y,
+
+            false);
+
+            // Правый туннель
+
+            DrawTunnelOpening(
+
+            graphics,
+
+            Columns * CellSize,
+
+            y,
+
+            true);
+
+        }
+
+    }
+
+    private void DrawTunnelOpening(
+
+    Graphics graphics,
+
+    int edgeX,
+
+    int y,
+
+    bool rightSide)
+
+    {
+
+        int direction = rightSide ? -1 : 1;
+
+        int x = rightSide
+
+        ? edgeX - 65
+
+        : edgeX;
+
+        Rectangle opening = new Rectangle(
+
+        x,
+
+        y + 3,
+
+        65,
+
+        CellSize - 6);
+
+        // Тёмная глубина туннеля
+
+        using (LinearGradientBrush tunnelBrush =
+
+        new LinearGradientBrush(
+
+        opening,
+
+        Color.FromArgb(5, 6, 9),
+
+        Color.FromArgb(35, 33, 32),
+
+        rightSide
+
+        ? LinearGradientMode.Horizontal
+
+        : LinearGradientMode.Horizontal))
+
+        {
+
+            graphics.FillRectangle(tunnelBrush, opening);
+
+        }
+
+        // Затемнение в глубине
+
+        using (SolidBrush darkness = new SolidBrush(
+
+        Color.FromArgb(190, 0, 0, 0)))
+
+        {
+
+            graphics.FillEllipse(
+
+            darkness,
+
+            rightSide ? x + 5 : x + 38,
+
+            y + 12,
+
+            25,
+
+            34);
+
+        }
+
+        // Внутренние каменные стены
+
+        using (Pen innerWall = new Pen(
+
+        Color.FromArgb(55, 53, 51),
+
+        4f))
+
+        {
+
+            int wallX = rightSide ? x + 5 : x + 60;
+
+            graphics.DrawLine(
+
+            innerWall,
+
+            wallX,
+
+            y + 5,
+
+            wallX,
+
+            y + CellSize - 5);
+
+        }
+
+    }
+
+    /// <summary>
+
+    /// Отображает анимированные клубы дыма из трубы локомотива.
+
+    /// </summary>
+
+
+
+    private void DrawTrainSmoke(
+
+    Graphics graphics,
+
+    float locomotiveX,
+
+    float y,
+
+    bool directionRight)
+
+    {
+
+        float time = animationSystem == null
+
+        ? 0f
+
+        : animationSystem.ElapsedTime;
+
+        float chimneyX = directionRight
+
+        ? locomotiveX + 35f
+
+        : locomotiveX + 95f;
+
+        float chimneyY = y + 3f;
+
+        for (int i = 0; i < 4; i++)
+
+        {
+
+            float phase = (time * 1.8f + i * 0.65f) % 2f;
+
+            float size = 8f + phase * 9f;
+
+            float smokeX = chimneyX +
+
+            (float)Math.Sin(time * 2f + i) * 7f;
+
+            float smokeY = chimneyY - phase * 24f - i * 5f;
+
+            int alpha = 115 - (int)(phase * 45f);
+
+            if (alpha < 15)
+
+                alpha = 15;
+
+            using (SolidBrush smokeBrush = new SolidBrush(
+
+            Color.FromArgb(
+
+            alpha,
+
+            185,
+
+            190,
+
+            200)))
+
+            {
+
+                graphics.FillEllipse(
+
+                smokeBrush,
+
+                smokeX - size / 2f,
+
+                smokeY - size / 2f,
+
+                size,
+
+                size);
+
+            }
+
+            using (SolidBrush smokeHighlight = new SolidBrush(
+
+            Color.FromArgb(
+
+            alpha / 2,
+
+            225,
+
+            230,
+
+            235)))
+
+            {
+
+                graphics.FillEllipse(
+
+                smokeHighlight,
+
+                smokeX - size / 3f,
+
+                smokeY - size / 3f,
+
+                size / 2f,
+
+                size / 2f);
+
+            }
 
         }
 
@@ -575,6 +1539,148 @@ int row)
 
     }
 
+    /// <summary>
+
+    /// Отображает брызги и круги при падении игрока в воду.
+
+    /// </summary>
+
+    private void DrawWaterSplash(
+
+    Graphics graphics,
+
+    float centerX,
+
+    float centerY,
+
+    float progress)
+
+    {
+
+        if (progress < 0.25f)
+
+            return;
+
+        float effectProgress = (progress - 0.25f) / 0.75f;
+
+        if (effectProgress > 1f)
+
+            effectProgress = 1f;
+
+        int alpha = 180 - (int)(effectProgress * 150f);
+
+        if (alpha < 0)
+
+            alpha = 0;
+
+        // Расширяющиеся круги на поверхности воды.
+
+        for (int i = 0; i < 3; i++)
+
+        {
+
+            float ringProgress =
+
+            (effectProgress + i * 0.22f) % 1f;
+
+            float radius = 8f + ringProgress * 32f;
+
+            int ringAlpha = alpha - i * 25;
+
+            if (ringAlpha < 0)
+
+                ringAlpha = 0;
+
+            using (Pen ringPen = new Pen(
+
+            Color.FromArgb(ringAlpha, 190, 235, 255),
+
+            2f))
+
+            {
+
+                graphics.DrawEllipse(
+
+                ringPen,
+
+                centerX - radius,
+
+                centerY - radius * 0.45f,
+
+                radius * 2f,
+
+                radius * 0.9f);
+
+            }
+
+        }
+
+        // Капли воды.
+
+        if (progress < 0.75f)
+
+        {
+
+            float particleProgress = progress / 0.75f;
+
+            for (int i = 0; i < 8; i++)
+
+            {
+
+                float angle = i * 45f * (float)Math.PI / 180f;
+
+                float distance = 10f + particleProgress * 30f;
+
+                float x = centerX +
+
+                (float)Math.Cos(angle) * distance;
+
+                float y = centerY +
+
+                (float)Math.Sin(angle) * distance * 0.55f;
+
+                int particleAlpha =
+
+                220 - (int)(particleProgress * 180f);
+
+                if (particleAlpha < 0)
+
+                    particleAlpha = 0;
+
+                using (SolidBrush particleBrush = new SolidBrush(
+
+                Color.FromArgb(
+
+                particleAlpha,
+
+                160,
+
+                225,
+
+                255)))
+
+                {
+
+                    graphics.FillEllipse(
+
+                    particleBrush,
+
+                    x - 3f,
+
+                    y - 5f,
+
+                    6f,
+
+                    10f);
+
+                }
+
+            }
+
+        }
+
+    }
+
     private void DrawGrid(
 
     Graphics graphics,
@@ -638,6 +1744,1123 @@ int row)
                 y);
 
             }
+
+        }
+
+    }
+
+    /// <summary>
+
+    /// Отрисовывает реалистичный паровоз и пассажирские вагоны.
+
+    /// </summary>
+
+    public void DrawTrains(
+
+    Graphics graphics,
+
+    IEnumerable<Train> trains,
+
+    Camera2D camera)
+
+    {
+
+        float time = animationSystem == null
+
+        ? 0f
+
+        : animationSystem.WheelPhase;
+
+        float lightPhase = animationSystem == null
+
+        ? 0.5f
+
+        : (float)((Math.Sin(animationSystem.ShinePhase * 2f) + 1f) / 2f);
+
+        foreach (Train train in trains)
+
+        {
+
+            float y = camera.GetScreenY(train.Row, CellSize);
+
+            float locomotiveWidth = 2.2f * CellSize;
+
+            float carriageWidth = 1.8f * CellSize;
+
+            float locomotivePosition = train.DirectionRight
+
+            ? train.Position
+
+            : train.Position - 2.2f;
+
+            float locomotiveX = locomotivePosition * CellSize;
+
+            // Вагоны
+
+            for (int i = 0; i < train.CarriageCount; i++)
+
+            {
+
+                float carriagePosition;
+
+                if (train.DirectionRight)
+
+                {
+
+                    carriagePosition =
+
+                    train.Position - (i + 1) * 1.8f;
+
+                }
+
+                else
+
+                {
+
+                    carriagePosition =
+
+                    train.Position + i * 1.8f;
+
+                }
+
+                float x = carriagePosition * CellSize;
+
+                DrawRealisticCarriage(
+
+                graphics,
+
+                x,
+
+                y,
+
+                carriageWidth,
+
+                time,
+
+                i);
+
+            }
+
+            // Локомотив
+
+            GraphicsState state = graphics.Save();
+
+            if (!train.DirectionRight)
+
+            {
+
+                graphics.TranslateTransform(
+
+                locomotiveX + locomotiveWidth,
+
+                0f);
+
+                graphics.ScaleTransform(-1f, 1f);
+
+            }
+
+            else
+
+            {
+
+                graphics.TranslateTransform(
+
+                locomotiveX,
+
+                0f);
+
+            }
+
+            DrawRealisticLocomotive(
+
+            graphics,
+
+            y,
+
+            time,
+
+            lightPhase);
+
+            graphics.Restore(state);
+
+        }
+
+    }
+    private void DrawRealisticLocomotive(
+
+Graphics graphics,
+
+float y,
+
+float time,
+
+float lightPhase)
+
+    {
+
+        float wheelSize = 29f;
+
+        float wheelY = y + 31f;
+
+        float wheel1X = 20f;
+
+        float wheel2X = 55f;
+
+        float wheel3X = 90f;
+
+        float centerY = wheelY + wheelSize / 2f;
+
+        float center1 = wheel1X + wheelSize / 2f;
+
+        float center2 = wheel2X + wheelSize / 2f;
+
+        float center3 = wheel3X + wheelSize / 2f;
+
+        // Тень
+
+        using (SolidBrush shadow = new SolidBrush(
+
+        Color.FromArgb(75, 10, 10, 15)))
+
+        {
+
+            graphics.FillEllipse(
+
+            shadow,
+
+            5f,
+
+            y + 48f,
+
+            125f,
+
+            13f);
+
+        }
+
+        // Нижняя рама
+
+        using (LinearGradientBrush frameBrush =
+
+        new LinearGradientBrush(
+
+        new RectangleF(8f, y + 28f, 119f, 19f),
+
+        Color.FromArgb(65, 65, 70),
+
+        Color.FromArgb(20, 20, 25),
+
+        LinearGradientMode.Vertical))
+
+        {
+
+            graphics.FillRectangle(
+
+            frameBrush,
+
+            8f,
+
+            y + 28f,
+
+            119f,
+
+            19f);
+
+        }
+
+        // ==================================
+
+        // КОЛЁСА
+
+        // ==================================
+
+        float[] wheelPositions =
+
+        {
+
+wheel1X,
+
+wheel2X,
+
+wheel3X
+
+};
+
+        using (SolidBrush outerWheel = new SolidBrush(
+
+        Color.FromArgb(25, 25, 30)))
+
+        {
+
+            foreach (float wheelX in wheelPositions)
+
+            {
+
+                graphics.FillEllipse(
+
+                outerWheel,
+
+                wheelX,
+
+                wheelY,
+
+                wheelSize,
+
+                wheelSize);
+
+            }
+
+        }
+
+        using (Pen rimPen = new Pen(
+
+        Color.FromArgb(185, 155, 80),
+
+        2.5f))
+
+        {
+
+            foreach (float wheelX in wheelPositions)
+
+            {
+
+                graphics.DrawEllipse(
+
+                rimPen,
+
+                wheelX + 2f,
+
+                wheelY + 2f,
+
+                wheelSize - 4f,
+
+                wheelSize - 4f);
+
+            }
+
+        }
+
+        using (SolidBrush innerWheel = new SolidBrush(
+
+        Color.FromArgb(75, 80, 85)))
+
+        {
+
+            foreach (float wheelX in wheelPositions)
+
+            {
+
+                graphics.FillEllipse(
+
+                innerWheel,
+
+                wheelX + 7f,
+
+                wheelY + 7f,
+
+                wheelSize - 14f,
+
+                wheelSize - 14f);
+
+            }
+
+        }
+
+        // Вращающиеся спицы
+
+        float rotation = time * 4f;
+
+        using (Pen spokePen = new Pen(
+
+        Color.FromArgb(200, 190, 160),
+
+        2f))
+
+        {
+
+            float[] centers =
+
+            {
+
+center1,
+
+center2,
+
+center3
+
+};
+
+            foreach (float centerX in centers)
+
+            {
+
+                for (int spoke = 0; spoke < 6; spoke++)
+
+                {
+
+                    float angle =
+
+                    rotation + spoke * (float)Math.PI / 3f;
+
+                    float endX =
+
+                    centerX + (float)Math.Cos(angle) * 10f;
+
+                    float endY =
+
+                    centerY + (float)Math.Sin(angle) * 10f;
+
+                    graphics.DrawLine(
+
+                    spokePen,
+
+                    centerX,
+
+                    centerY,
+
+                    endX,
+
+                    endY);
+
+                }
+
+            }
+
+        }
+
+        // ==================================
+
+        // ШАТУНЫ
+
+        // ==================================
+
+        float rod1Y =
+
+        centerY + (float)Math.Sin(rotation) * 10f;
+
+        float rod2Y =
+
+        centerY + (float)Math.Sin(rotation + 1f) * 10f;
+
+        float rod3Y =
+
+        centerY + (float)Math.Sin(rotation + 2f) * 10f;
+
+        using (Pen rodShadow = new Pen(
+
+        Color.FromArgb(25, 25, 30),
+
+        5f))
+
+        {
+
+            graphics.DrawLine(
+
+            rodShadow,
+
+            center1,
+
+            rod1Y,
+
+            center2,
+
+            rod2Y);
+
+            graphics.DrawLine(
+
+            rodShadow,
+
+            center2,
+
+            rod2Y,
+
+            center3,
+
+            rod3Y);
+
+        }
+
+        using (Pen rodPen = new Pen(
+
+        Color.FromArgb(190, 195, 200),
+
+        2.5f))
+
+        {
+
+            graphics.DrawLine(
+
+            rodPen,
+
+            center1,
+
+            rod1Y,
+
+            center2,
+
+            rod2Y);
+
+            graphics.DrawLine(
+
+            rodPen,
+
+            center2,
+
+            rod2Y,
+
+            center3,
+
+            rod3Y);
+
+        }
+
+        // ==================================
+
+        // КОТЁЛ
+
+        // ==================================
+
+        RectangleF boilerRect = new RectangleF(
+
+        20f,
+
+        y + 10f,
+
+        87f,
+
+        28f);
+
+        using (LinearGradientBrush boilerBrush =
+
+        new LinearGradientBrush(
+
+        boilerRect,
+
+        Color.FromArgb(80, 85, 90),
+
+        Color.FromArgb(20, 25, 30),
+
+        LinearGradientMode.Vertical))
+
+        {
+
+            graphics.FillEllipse(
+
+            boilerBrush,
+
+            boilerRect);
+
+        }
+
+        using (Pen boilerOutline = new Pen(
+
+        Color.FromArgb(15, 15, 20),
+
+        2f))
+
+        {
+
+            graphics.DrawEllipse(
+
+            boilerOutline,
+
+            boilerRect);
+
+        }
+
+        // Золотая обвязка котла
+
+        using (Pen goldBand = new Pen(
+
+        Color.FromArgb(185, 145, 55),
+
+        3f))
+
+        {
+
+            graphics.DrawLine(
+
+            goldBand,
+
+            30f,
+
+            y + 35f,
+
+            98f,
+
+            y + 35f);
+
+        }
+
+        // Передняя дымовая коробка
+
+        RectangleF frontRect = new RectangleF(
+
+        96f,
+
+        y + 14f,
+
+        25f,
+
+        25f);
+
+        using (LinearGradientBrush frontBrush =
+
+        new LinearGradientBrush(
+
+        frontRect,
+
+        Color.FromArgb(115, 120, 125),
+
+        Color.FromArgb(25, 25, 30),
+
+        LinearGradientMode.Horizontal))
+
+        {
+
+            graphics.FillEllipse(
+
+            frontBrush,
+
+            frontRect);
+
+        }
+
+        using (Pen frontOutline = new Pen(
+
+        Color.FromArgb(15, 15, 20),
+
+        2f))
+
+        {
+
+            graphics.DrawEllipse(
+
+            frontOutline,
+
+            frontRect);
+
+        }
+
+        // ==================================
+
+        // КАБИНА
+
+        // ==================================
+
+        RectangleF cabinRect = new RectangleF(
+
+        76f,
+
+        y + 2f,
+
+        44f,
+
+        30f);
+
+        using (LinearGradientBrush cabinBrush =
+
+        new LinearGradientBrush(
+
+        cabinRect,
+
+        Color.FromArgb(145, 40, 45),
+
+        Color.FromArgb(55, 15, 20),
+
+        LinearGradientMode.Vertical))
+
+        {
+
+            graphics.FillRectangle(
+
+            cabinBrush,
+
+            cabinRect);
+
+        }
+
+        // Крыша
+
+        using (SolidBrush roofBrush = new SolidBrush(
+
+        Color.FromArgb(25, 25, 30)))
+
+        {
+
+            graphics.FillRectangle(
+
+            roofBrush,
+
+            72f,
+
+            y,
+
+            50f,
+
+            6f);
+
+        }
+
+        // Окно
+
+        RectangleF cabinWindow = new RectangleF(
+
+        84f,
+
+        y + 8f,
+
+        24f,
+
+        14f);
+
+        using (SolidBrush glassBrush = new SolidBrush(
+
+        Color.FromArgb(110, 185, 225, 245)))
+
+        {
+
+            graphics.FillRectangle(
+
+            glassBrush,
+
+            cabinWindow);
+
+        }
+
+        using (Pen windowOutline = new Pen(
+
+        Color.FromArgb(20, 20, 25),
+
+        2f))
+
+        {
+
+            graphics.DrawRectangle(
+
+            windowOutline,
+
+            cabinWindow.X,
+
+            cabinWindow.Y,
+
+            cabinWindow.Width,
+
+            cabinWindow.Height);
+
+        }
+
+        // ==================================
+
+        // ДЫМОХОД
+
+        // ==================================
+
+        using (SolidBrush chimneyBrush = new SolidBrush(
+
+        Color.FromArgb(25, 25, 30)))
+
+        {
+
+            graphics.FillRectangle(
+
+            chimneyBrush,
+
+            44f,
+
+            y - 5f,
+
+            14f,
+
+            18f);
+
+            graphics.FillRectangle(
+
+            chimneyBrush,
+
+            40f,
+
+            y - 8f,
+
+            22f,
+
+            5f);
+
+        }
+
+        using (Pen chimneyHighlight = new Pen(
+
+        Color.FromArgb(110, 115, 120),
+
+        1.5f))
+
+        {
+
+            graphics.DrawLine(
+
+            chimneyHighlight,
+
+            47f,
+
+            y - 4f,
+
+            47f,
+
+            y + 8f);
+
+        }
+
+        // ==================================
+
+        // ФАРА
+
+        // ==================================
+
+        float headlightX = 116f;
+
+        float headlightY = y + 23f;
+
+        int glowAlpha =
+
+        45 + (int)(lightPhase * 70f);
+
+        using (SolidBrush glowBrush = new SolidBrush(
+
+        Color.FromArgb(
+
+        glowAlpha,
+
+        255,
+
+        230,
+
+        120)))
+
+        {
+
+            graphics.FillEllipse(
+
+            glowBrush,
+
+            headlightX - 10f,
+
+            headlightY - 10f,
+
+            28f,
+
+            28f);
+
+        }
+
+        using (SolidBrush headlightBrush = new SolidBrush(
+
+        Color.FromArgb(255, 255, 245, 190)))
+
+        {
+
+            graphics.FillEllipse(
+
+            headlightBrush,
+
+            headlightX,
+
+            headlightY,
+
+            9f,
+
+            9f);
+
+        }
+
+        // Передний буфер
+
+        using (SolidBrush bufferBrush = new SolidBrush(
+
+        Color.FromArgb(105, 110, 115)))
+
+        {
+
+            graphics.FillRectangle(
+
+            bufferBrush,
+
+            120f,
+
+            y + 39f,
+
+            9f,
+
+            10f);
+
+        }
+
+    }
+
+    private void DrawRealisticCarriage(
+
+Graphics graphics,
+
+float x,
+
+float y,
+
+float width,
+
+float time,
+
+int carriageIndex)
+
+    {
+
+        RectangleF bodyRect = new RectangleF(
+
+        x,
+
+        y + 10f,
+
+        width,
+
+        36f);
+
+        // Тень
+
+        using (SolidBrush shadowBrush = new SolidBrush(
+
+        Color.FromArgb(65, 10, 10, 15)))
+
+        {
+
+            graphics.FillEllipse(
+
+            shadowBrush,
+
+            x + 5f,
+
+            y + 46f,
+
+            width,
+
+            12f);
+
+        }
+
+        // Корпус вагона
+
+        using (LinearGradientBrush bodyBrush =
+
+        new LinearGradientBrush(
+
+        bodyRect,
+
+        Color.FromArgb(155, 45, 50),
+
+        Color.FromArgb(65, 15, 20),
+
+        LinearGradientMode.Vertical))
+
+        {
+
+            graphics.FillRectangle(
+
+            bodyBrush,
+
+            bodyRect);
+
+        }
+
+        // Нижняя рама
+
+        using (SolidBrush frameBrush = new SolidBrush(
+
+        Color.FromArgb(30, 30, 35)))
+
+        {
+
+            graphics.FillRectangle(
+
+            frameBrush,
+
+            x + 3f,
+
+            y + 39f,
+
+            width - 6f,
+
+            8f);
+
+        }
+
+        // Верхний металлический кант
+
+        using (Pen goldPen = new Pen(
+
+        Color.FromArgb(180, 145, 65),
+
+        2f))
+
+        {
+
+            graphics.DrawLine(
+
+            goldPen,
+
+            x + 3f,
+
+            y + 12f,
+
+            x + width - 3f,
+
+            y + 12f);
+
+        }
+
+        // Окна
+
+        for (int window = 0; window < 3; window++)
+
+        {
+
+            float windowX = x + 10f + window * 28f;
+
+            RectangleF windowRect = new RectangleF(
+
+            windowX,
+
+            y + 17f,
+
+            20f,
+
+            15f);
+
+            using (SolidBrush glassBrush = new SolidBrush(
+
+            Color.FromArgb(115, 170, 215, 235)))
+
+            {
+
+                graphics.FillRectangle(
+
+                glassBrush,
+
+                windowRect);
+
+            }
+
+            using (Pen windowFrame = new Pen(
+
+            Color.FromArgb(25, 25, 30),
+
+            2f))
+
+            {
+
+                graphics.DrawRectangle(
+
+                windowFrame,
+
+                windowRect.X,
+
+                windowRect.Y,
+
+                windowRect.Width,
+
+                windowRect.Height);
+
+            }
+
+        }
+
+        // Двери вагона
+
+        using (Pen doorPen = new Pen(
+
+        Color.FromArgb(45, 15, 20),
+
+        2f))
+
+        {
+
+            graphics.DrawLine(
+
+            doorPen,
+
+            x + width - 7f,
+
+            y + 14f,
+
+            x + width - 7f,
+
+            y + 38f);
+
+        }
+
+        // Тележки вагона
+
+        DrawAnimatedWheel(
+
+        graphics,
+
+        x + 10f,
+
+        y + 39f,
+
+        time);
+
+        DrawAnimatedWheel(
+
+        graphics,
+
+        x + width - 22f,
+
+        y + 39f,
+
+        time);
+
+        // Контур корпуса
+
+        using (Pen outlinePen = new Pen(
+
+        Color.FromArgb(35, 15, 20),
+
+        2f))
+
+        {
+
+            graphics.DrawRectangle(
+
+            outlinePen,
+
+            bodyRect.X,
+
+            bodyRect.Y,
+
+            bodyRect.Width,
+
+            bodyRect.Height);
+
+        }
+
+        // Сцепка
+
+        using (Pen couplingPen = new Pen(
+
+        Color.FromArgb(100, 105, 110),
+
+        3f))
+
+        {
+
+            graphics.DrawLine(
+
+            couplingPen,
+
+            x - 5f,
+
+            y + 43f,
+
+            x,
+
+            y + 43f);
 
         }
 
@@ -1276,11 +3499,13 @@ float phase)
 
                 case PlayerAnimationState.Falling:
 
-                    angle = 20f * progress;
+                    angle = 75f * progress;
 
-                    shiftY = 25f * progress;
+                    shiftY = 35f * progress;
+                    
+                    scaleX = 1f - 0.25f * progress;
 
-                    scaleY = 1f - 0.45f * progress;
+                    scaleY = Math.Max(0.05f, 1f - progress);
 
                     break;
 
@@ -1337,6 +3562,16 @@ float phase)
         }
 
         graphics.Restore(state);
+        if (animation != null &&
+            animation.CurrentState == PlayerAnimationState.Falling)
+        {
+            DrawWaterSplash(
+                graphics, 
+                centerX,
+                centerY + 10f,
+                animation.Progress);
+
+        }
 
     }
     public void DrawPlayerBody(

@@ -15,7 +15,9 @@ namespace CrossyAdventure2
 
         Road,
 
-        River
+        River,
+
+        Railway
 
     }
 
@@ -171,6 +173,11 @@ namespace CrossyAdventure2
 
             }
 
+            else if (type == LaneType.Railway)
+            {
+                lane.Speed = random.Next(45, 65) / 10f;
+            }
+
             lanes[row] = lane;
 
         }
@@ -205,15 +212,21 @@ namespace CrossyAdventure2
 
             int chance = random.Next(100);
 
-            if (chance < 40)
+            if (chance < 45)
 
                 return LaneType.Grass;
 
-            if (chance < 72)
+            if (chance < 75)
 
                 return LaneType.Road;
 
-            return LaneType.River;
+            if (chance < 94)
+
+                return LaneType.River;
+            else
+            {
+                return LaneType.Railway;
+            }
 
         }
 
