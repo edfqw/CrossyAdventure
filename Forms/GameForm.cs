@@ -532,15 +532,8 @@ public class GameForm : Form
 
         worldGenerator);
 
-        // Задние части туннелей
-
-        gameRenderer.DrawTunnelBack(
-
-        e.Graphics,
-
-        worldGenerator,
-
-        camera);
+     
+        
 
         // Машины и поезда
 
@@ -570,15 +563,10 @@ public class GameForm : Form
 
         camera);
 
+ 
+
         // Передние части туннелей
 
-        gameRenderer.DrawTunnelFront(
-
-        e.Graphics,
-
-        worldGenerator,
-
-        camera);
 
         // Игрок
 

@@ -20,13 +20,13 @@ namespace CrossyAdventure2
 
         private const float WarningDuration = 1.5f;
 
-        private const float MinInitialDelay = 4f;
+        private const float MinInitialDelay = 2f;
 
-        private const float MaxInitialDelay = 7f;
+        private const float MaxInitialDelay = 4f;
 
-        private const float MinTrainInterval = 7f;
+        private const float MinTrainInterval = 4f;
 
-        private const float MaxTrainInterval = 11f;
+        private const float MaxTrainInterval = 6f;
 
         private const int TrainSpawnChance = 40;
 
@@ -241,7 +241,7 @@ namespace CrossyAdventure2
 
                     continue;
 
-                if (Math.Abs(lane.Row - playerRow) > 8)
+                if (Math.Abs(lane.Row - playerRow) > 12)
 
                     continue;
 

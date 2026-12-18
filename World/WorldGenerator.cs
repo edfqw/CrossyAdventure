@@ -1,10 +1,9 @@
 ﻿using System;
+
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace CrossyAdventure2
+
 {
 
     public enum LaneType
@@ -21,6 +20,60 @@ namespace CrossyAdventure2
 
     }
 
+    public enum GrassDecorationType
+
+    {
+
+        None,
+
+        Flowers,
+
+        Rocks,
+
+        Bushes,
+
+        Trees,
+
+        TallGrass
+
+    }
+
+    public class GrassDecoration
+
+    {
+
+        public GrassDecorationType Type { get; set; }
+
+        public int Column { get; set; }
+
+        public int OffsetX { get; set; }
+
+        public int OffsetY { get; set; }
+
+        public GrassDecoration(
+
+        GrassDecorationType type,
+
+        int column,
+
+        int offsetX,
+
+        int offsetY)
+
+        {
+
+            Type = type;
+
+            Column = column;
+
+            OffsetX = offsetX;
+
+            OffsetY = offsetY;
+
+        }
+
+    }
+
     public class WorldLane
 
     {
@@ -33,6 +86,8 @@ namespace CrossyAdventure2
 
         public bool DirectionRight { get; set; }
 
+        public List<GrassDecoration> Decorations { get; set; }
+
         public WorldLane(int row, LaneType type)
 
         {
@@ -44,6 +99,8 @@ namespace CrossyAdventure2
             Speed = 0;
 
             DirectionRight = true;
+
+            Decorations = new List<GrassDecoration>();
 
         }
 
@@ -62,6 +119,8 @@ namespace CrossyAdventure2
         private const int InitialRows = 30;
 
         private const int GenerateAhead = 18;
+
+        private const int BoardWidth = 14;
 
         public Dictionary<int, WorldLane> Lanes
 
@@ -125,8 +184,6 @@ namespace CrossyAdventure2
 
             LaneType type;
 
-            // Начальные безопасные строки.
-
             if (row <= 2 || row == 6)
 
             {
@@ -174,19 +231,118 @@ namespace CrossyAdventure2
             }
 
             else if (type == LaneType.Railway)
+
             {
+
                 lane.Speed = random.Next(45, 65) / 10f;
+
+            }
+
+            if (type == LaneType.Grass)
+
+            {
+
+                GenerateGrassDecorations(lane);
+
             }
 
             lanes[row] = lane;
 
         }
 
-        private LaneType ChooseLaneType(int row)
+        private void GenerateGrassDecorations(WorldLane lane)
 
         {
 
-            // После двух опасных полос обязательно трава.
+            // Начальные безопасные строки оставляем чистыми.
+
+            if (lane.Row <= 2 || lane.Row == 6)
+
+            {
+
+                return;
+
+            }
+
+            int decorationCount = random.Next(2, 6);
+
+            for (int i = 0; i < decorationCount; i++)
+
+            {
+
+                GrassDecorationType decorationType =
+
+                ChooseDecorationType();
+
+                int column = random.Next(0, BoardWidth);
+
+                int offsetX = random.Next(-10, 11);
+
+                int offsetY = random.Next(-10, 11);
+
+                GrassDecoration decoration =
+
+                new GrassDecoration(
+
+                decorationType,
+
+                column,
+
+                offsetX,
+
+                offsetY);
+
+                lane.Decorations.Add(decoration);
+
+            }
+
+        }
+
+        private GrassDecorationType ChooseDecorationType()
+
+        {
+
+            int chance = random.Next(100);
+
+            if (chance < 30)
+
+            {
+
+                return GrassDecorationType.Flowers;
+
+            }
+
+            if (chance < 50)
+
+            {
+
+                return GrassDecorationType.Rocks;
+
+            }
+
+            if (chance < 70)
+
+            {
+
+                return GrassDecorationType.Bushes;
+
+            }
+
+            if (chance < 85)
+
+            {
+
+                return GrassDecorationType.Trees;
+
+            }
+
+            return GrassDecorationType.TallGrass;
+
+        }
+
+        private LaneType ChooseLaneType(int row)
+
+        {
 
             WorldLane previous = GetLane(row - 1);
 
@@ -214,19 +370,29 @@ namespace CrossyAdventure2
 
             if (chance < 45)
 
+            {
+
                 return LaneType.Grass;
+
+            }
 
             if (chance < 75)
 
+            {
+
                 return LaneType.Road;
+
+            }
 
             if (chance < 94)
 
-                return LaneType.River;
-            else
             {
-                return LaneType.Railway;
+
+                return LaneType.River;
+
             }
+
+            return LaneType.Railway;
 
         }
 
@@ -238,7 +404,11 @@ namespace CrossyAdventure2
 
             if (lanes.TryGetValue(row, out lane))
 
+            {
+
                 return lane;
+
+            }
 
             return null;
 

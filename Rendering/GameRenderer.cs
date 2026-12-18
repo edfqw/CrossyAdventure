@@ -47,64 +47,44 @@ public class GameRenderer
     }
 
     public void DrawBoard(
-
-    Graphics graphics,
-
-    Size panelSize,
-
-    Camera2D camera,
-
-    WorldGenerator worldGenerator)
-
+        Graphics graphics,
+        Size panelSize,
+        Camera2D camera,
+        WorldGenerator worldGenerator)
     {
-
         graphics.SmoothingMode = SmoothingMode.AntiAlias;
-
         graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
 
         graphics.Clear(Color.FromArgb(35, 38, 42));
 
         int cameraRow = Math.Max(
-
-        0,
-
-        (int)(camera.OffsetY / CellSize));
+            0,
+            (int)(camera.OffsetY / CellSize));
 
         int firstRow = Math.Max(0, cameraRow - 5);
-
         int lastRow = cameraRow + VisibleRows + 5;
 
         for (int row = firstRow; row <= lastRow; row++)
-
         {
-
             WorldLane lane = worldGenerator.GetLane(row);
-
-            LaneType type = lane == null
-
-            ? LaneType.Grass
-
-            : lane.Type;
 
             int y = (int)camera.GetScreenY(row, CellSize);
 
-            DrawLane(graphics, type, row, y);
-
+            DrawLane(graphics, lane, row, y);
         }
 
         DrawGrid(graphics, camera);
-
     }
 
     private void DrawLane(
 
-    Graphics graphics,
+ Graphics graphics,
 
-    LaneType type,
+ WorldLane lane,
 
-    int row,
+ int row,
 
-    int y)
+ int y)
 
     {
 
@@ -118,11 +98,17 @@ public class GameRenderer
 
         CellSize);
 
+        LaneType type = lane == null
+
+        ? LaneType.Grass
+
+        : lane.Type;
+
         if (type == LaneType.Grass)
 
         {
 
-            DrawGrass(graphics, area, row);
+            DrawGrass(graphics, area, lane);
 
         }
 
@@ -143,12 +129,14 @@ public class GameRenderer
         }
 
         else if (type == LaneType.Railway)
+
         {
+
             DrawRailway(graphics, row, y);
+
         }
 
     }
-
 
     private List<int> warningRows = new List<int>();
 
@@ -169,45 +157,139 @@ public class GameRenderer
 
     {
 
+        int railwayWidth = Columns * CellSize;
+
         Rectangle laneRect = new Rectangle(
 
         0,
 
         y,
 
-        Columns * CellSize,
+        railwayWidth,
 
         CellSize);
 
-        // Балласт
+        GraphicsState state = graphics.Save();
 
-        using (LinearGradientBrush ballastBrush =
+        graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
+        // ==========================================
+
+        // 1. ЩЕБЕНОЧНЫЙ БАЛЛАСТ
+
+        // ==========================================
+
+        using (LinearGradientBrush ballast =
 
         new LinearGradientBrush(
 
         laneRect,
 
-        Color.FromArgb(75, 75, 80),
+        Color.FromArgb(78, 76, 73),
 
-        Color.FromArgb(45, 45, 50),
+        Color.FromArgb(43, 42, 40),
 
         LinearGradientMode.Vertical))
 
         {
 
-            graphics.FillRectangle(ballastBrush, laneRect);
+            graphics.FillRectangle(ballast, laneRect);
 
         }
 
-        // Шпалы
+        // Неоднородная текстура щебня.
 
-        for (int x = 0; x < Columns * CellSize; x += 22)
+        // Координаты детерминированы, поэтому текстура не мерцает.
+
+        for (int stoneX = 0; stoneX < railwayWidth; stoneX += 11)
 
         {
 
-            using (SolidBrush sleeperBrush = new SolidBrush(
+            for (int stoneY = 0; stoneY < CellSize; stoneY += 7)
 
-            Color.FromArgb(105, 65, 40)))
+            {
+
+                double seed =
+
+                Math.Sin((stoneX + row * 17) * 12.9898 +
+
+                (stoneY + row * 31) * 78.233) * 43758.5453;
+
+                seed = seed - Math.Floor(seed);
+
+                int offsetX = (int)(seed * 5.0);
+
+                int offsetY = (int)((1.0 - seed) * 3.0);
+
+                int brightness = 35 + (int)(seed * 45.0);
+
+                Color gravelColor = Color.FromArgb(
+
+                brightness + 25,
+
+                brightness + 22,
+
+                brightness + 18);
+
+                using (SolidBrush gravelBrush =
+
+                new SolidBrush(gravelColor))
+
+                {
+
+                    graphics.FillEllipse(
+
+                    gravelBrush,
+
+                    stoneX + offsetX,
+
+                    y + stoneY + offsetY,
+
+                    4 + (int)(seed * 3.0),
+
+                    3 + (int)(seed * 2.0));
+
+                }
+
+            }
+
+        }
+
+        // ==========================================
+
+        // 2. ДЕРЕВЯННЫЕ ШПАЛЫ
+
+        // ==========================================
+
+        int sleeperStep = 30;
+
+        int sleeperWidth = 9;
+
+        for (int x = -5; x < railwayWidth; x += sleeperStep)
+
+        {
+
+            Rectangle sleeperRect = new Rectangle(
+
+            x,
+
+            y + 8,
+
+            sleeperWidth,
+
+            CellSize - 16);
+
+            using (LinearGradientBrush sleeperBrush =
+
+            new LinearGradientBrush(
+
+            sleeperRect,
+
+            Color.FromArgb(115, 77, 48),
+
+            Color.FromArgb(62, 42, 29),
+
+            LinearGradientMode.Horizontal))
 
             {
 
@@ -215,21 +297,49 @@ public class GameRenderer
 
                 sleeperBrush,
 
-                x,
-
-                y + 8,
-
-                12,
-
-                CellSize - 16);
+                sleeperRect);
 
             }
 
-            using (Pen sleeperOutline = new Pen(
+            // Текстура древесины
 
-            Color.FromArgb(65, 40, 25),
+            using (Pen woodGrain =
 
-            1f))
+            new Pen(Color.FromArgb(65, 35, 25), 1f))
+
+            {
+
+                graphics.DrawLine(
+
+                woodGrain,
+
+                x + 2,
+
+                y + 13,
+
+                x + 2,
+
+                y + CellSize - 13);
+
+                graphics.DrawLine(
+
+                woodGrain,
+
+                x + 6,
+
+                y + 17,
+
+                x + 6,
+
+                y + CellSize - 17);
+
+            }
+
+            // Контур шпалы
+
+            using (Pen sleeperOutline =
+
+            new Pen(Color.FromArgb(35, 25, 20), 1f))
 
             {
 
@@ -237,25 +347,25 @@ public class GameRenderer
 
                 sleeperOutline,
 
-                x,
-
-                y + 8,
-
-                12,
-
-                CellSize - 16);
+                sleeperRect);
 
             }
 
         }
 
-        // Тени рельсов
+        // ==========================================
 
-        using (Pen railShadow = new Pen(
+        // 3. РЕЛЬСОВЫЕ ТЕНИ
 
-        Color.FromArgb(25, 25, 30),
+        // ==========================================
 
-        10f))
+        int railY1 = y + 17;
+
+        int railY2 = y + CellSize - 17;
+
+        using (Pen railShadow =
+
+        new Pen(Color.FromArgb(20, 18, 17), 10f))
 
         {
 
@@ -265,11 +375,11 @@ public class GameRenderer
 
             0,
 
-            y + 16,
+            railY1,
 
-            Columns * CellSize,
+            railwayWidth,
 
-            y + 16);
+            railY1);
 
             graphics.DrawLine(
 
@@ -277,89 +387,268 @@ public class GameRenderer
 
             0,
 
-            y + CellSize - 16,
+            railY2,
 
-            Columns * CellSize,
+            railwayWidth,
 
-            y + CellSize - 16);
-
-        }
-
-        // Основные рельсы
-
-        using (Pen railBrush = new Pen(
-
-        Color.FromArgb(190, 195, 205),
-
-        5f))
-
-        {
-
-            graphics.DrawLine(
-
-            railBrush,
-
-            0,
-
-            y + 16,
-
-            Columns * CellSize,
-
-            y + 16);
-
-            graphics.DrawLine(
-
-            railBrush,
-
-            0,
-
-            y + CellSize - 16,
-
-            Columns * CellSize,
-
-            y + CellSize - 16);
-
-        }
-
-        // Блики
-
-        using (Pen railHighlight = new Pen(
-
-        Color.FromArgb(225, 230, 240),
-
-        1.5f))
-
-        {
-
-            graphics.DrawLine(
-
-            railHighlight,
-
-            0,
-
-            y + 14,
-
-            Columns * CellSize,
-
-            y + 14);
-
-            graphics.DrawLine(
-
-            railHighlight,
-
-            0,
-
-            y + CellSize - 14,
-
-            Columns * CellSize,
-
-            y + CellSize - 14);
+            railY2);
 
         }
 
         // ==========================================
 
-        // ЖЕЛЕЗНОДОРОЖНЫЕ СИГНАЛЫ
+        // 4. СТАЛЬНЫЕ РЕЛЬСЫ
+
+        // ==========================================
+
+        // Нижняя подошва рельса
+
+        using (Pen railFoot =
+
+        new Pen(Color.FromArgb(100, 103, 108), 7f))
+
+        {
+
+            graphics.DrawLine(
+
+            railFoot,
+
+            0,
+
+            railY1 + 1,
+
+            railwayWidth,
+
+            railY1 + 1);
+
+            graphics.DrawLine(
+
+            railFoot,
+
+            0,
+
+            railY2 + 1,
+
+            railwayWidth,
+
+            railY2 + 1);
+
+        }
+
+        // Основная металлическая часть
+
+        using (Pen railBody =
+
+        new Pen(Color.FromArgb(145, 150, 158), 4f))
+
+        {
+
+            graphics.DrawLine(
+
+            railBody,
+
+            0,
+
+            railY1,
+
+            railwayWidth,
+
+            railY1);
+
+            graphics.DrawLine(
+
+            railBody,
+
+            0,
+
+            railY2,
+
+            railwayWidth,
+
+            railY2);
+
+        }
+
+        // Верхняя поверхность рельса
+
+        using (Pen railHead =
+
+        new Pen(Color.FromArgb(205, 210, 218), 5f))
+
+        {
+
+            graphics.DrawLine(
+
+            railHead,
+
+            0,
+
+            railY1 - 1,
+
+            railwayWidth,
+
+            railY1 - 1);
+
+            graphics.DrawLine(
+
+            railHead,
+
+            0,
+
+            railY2 - 1,
+
+            railwayWidth,
+
+            railY2 - 1);
+
+        }
+
+        // Тонкие металлические блики
+
+        using (Pen railHighlight =
+
+        new Pen(Color.FromArgb(235, 238, 242), 1f))
+
+        {
+
+            graphics.DrawLine(
+
+            railHighlight,
+
+            0,
+
+            railY1 - 3,
+
+            railwayWidth,
+
+            railY1 - 3);
+
+            graphics.DrawLine(
+
+            railHighlight,
+
+            0,
+
+            railY2 - 3,
+
+            railwayWidth,
+
+            railY2 - 3);
+
+        }
+
+        // ==========================================
+
+        // 5. КРЕПЛЕНИЯ РЕЛЬС К ШПАЛАМ
+
+        // ==========================================
+
+        for (int x = -5; x < railwayWidth; x += sleeperStep)
+
+        {
+
+            // Крепления первого рельса
+
+            using (SolidBrush fastening =
+
+            new SolidBrush(Color.FromArgb(45, 45, 48)))
+
+            {
+
+                graphics.FillRectangle(
+
+                fastening,
+
+                x - 1,
+
+                railY1 - 5,
+
+                11,
+
+                4);
+
+                graphics.FillRectangle(
+
+                fastening,
+
+                x - 1,
+
+                railY2 - 5,
+
+                11,
+
+                4);
+
+            }
+
+            // Болты
+
+            using (SolidBrush boltBrush =
+
+            new SolidBrush(Color.FromArgb(165, 165, 170)))
+
+            {
+
+                graphics.FillEllipse(
+
+                boltBrush,
+
+                x + 1,
+
+                railY1 - 5,
+
+                2,
+
+                2);
+
+                graphics.FillEllipse(
+
+                boltBrush,
+
+                x + 6,
+
+                railY1 - 5,
+
+                2,
+
+                2);
+
+                graphics.FillEllipse(
+
+                boltBrush,
+
+                x + 1,
+
+                railY2 - 5,
+
+                2,
+
+                2);
+
+                graphics.FillEllipse(
+
+                boltBrush,
+
+                x + 6,
+
+                railY2 - 5,
+
+                2,
+
+                2);
+
+            }
+
+        }
+
+        DrawRailwayDetails(
+            graphics,
+            row,
+            y);
+
+        // ==========================================
+
+        // 6. ЖЕЛЕЗНОДОРОЖНЫЕ СИГНАЛЫ
 
         // ==========================================
 
@@ -377,8 +666,6 @@ public class GameRenderer
 
             int glowAlpha = 65 + (int)(pulse * 100f);
 
-            // Два сигнала по краям полосы
-
             for (int side = 0; side < 2; side++)
 
             {
@@ -387,13 +674,15 @@ public class GameRenderer
 
                 ? 5f
 
-                : Columns * CellSize - 23f;
+                : railwayWidth - 23f;
 
                 float signalY = y + 2f;
 
                 // Свечение
 
-                using (SolidBrush glowBrush = new SolidBrush(
+                using (SolidBrush glowBrush =
+
+                new SolidBrush(
 
                 Color.FromArgb(
 
@@ -421,7 +710,7 @@ public class GameRenderer
 
                 }
 
-                // Корпус сигнала
+                // Корпус
 
                 RectangleF signalRect = new RectangleF(
 
@@ -455,13 +744,9 @@ public class GameRenderer
 
                 }
 
-                // Контур корпуса
+                using (Pen signalOutline =
 
-                using (Pen signalOutline = new Pen(
-
-                Color.FromArgb(10, 10, 15),
-
-                2f))
+                new Pen(Color.FromArgb(10, 10, 15), 2f))
 
                 {
 
@@ -481,7 +766,9 @@ public class GameRenderer
 
                 // Красная линза
 
-                using (SolidBrush lensBrush = new SolidBrush(
+                using (SolidBrush lensBrush =
+
+                new SolidBrush(
 
                 Color.FromArgb(
 
@@ -511,11 +798,9 @@ public class GameRenderer
 
                 // Блик линзы
 
-                using (Pen lensHighlight = new Pen(
+                using (Pen lensHighlight =
 
-                Color.FromArgb(230, 255, 150, 150),
-
-                1.5f))
+                new Pen(Color.FromArgb(230, 255, 150, 150), 1.5f))
 
                 {
 
@@ -541,452 +826,276 @@ public class GameRenderer
 
         }
 
+        graphics.Restore(state);
+
     }
 
-    public void DrawTunnelFront(
+    private void DrawRailwayDetails(
 
 Graphics graphics,
 
-WorldGenerator worldGenerator,
+int row,
 
-Camera2D camera)
-
-    {
-
-        int cameraRow = Math.Max(
-
-        0,
-
-        (int)(camera.OffsetY / CellSize));
-
-        int firstRow = Math.Max(0, cameraRow - 5);
-
-        int lastRow = cameraRow + VisibleRows + 5;
-
-        for (int row = firstRow; row <= lastRow; row++)
-
-        {
-
-            WorldLane lane = worldGenerator.GetLane(row);
-
-            if (lane == null || lane.Type != LaneType.Railway)
-
-            {
-
-                continue;
-
-            }
-
-            int y = (int)camera.GetScreenY(row, CellSize);
-
-            DrawTunnelPortal(graphics, 0, y, false);
-
-            DrawTunnelPortal(
-
-            graphics,
-
-            Columns * CellSize - 72,
-
-            y,
-
-            true);
-
-        }
-
-    }
-
-    private void DrawTunnelPortal(
-
-    Graphics graphics,
-
-    int x,
-
-    int y,
-
-    bool rightSide)
+int y)
 
     {
 
-        int width = 72;
+        int railwayWidth = Columns * CellSize;
 
-        // Внешний контур арки
+        int railY1 = y + 17;
 
-        using (GraphicsPath archPath = new GraphicsPath())
+        int railY2 = y + CellSize - 17;
 
-        {
+        // ==========================================
 
-            archPath.AddBezier(
+        // 1. СТЫКИ РЕЛЬС
 
-            x,
+        // ==========================================
 
-            y + CellSize - 2,
+        int jointStep = 240;
 
-            x,
-
-            y + 15,
-
-            x + width / 2,
-
-            y - 10,
-
-            x + width,
-
-            y + 15);
-
-            archPath.AddLine(
-
-            x + width,
-
-            y + 15,
-
-            x + width,
-
-            y + CellSize - 2);
-
-            using (Pen shadow = new Pen(
-
-            Color.FromArgb(20, 19, 19),
-
-            17f))
-
-            {
-
-                shadow.LineJoin = LineJoin.Round;
-
-                graphics.DrawPath(shadow, archPath);
-
-            }
-
-            using (Pen stone = new Pen(
-
-            Color.FromArgb(115, 108, 99),
-
-            12f))
-
-            {
-
-                stone.LineJoin = LineJoin.Round;
-
-                graphics.DrawPath(stone, archPath);
-
-            }
-
-            using (Pen highlight = new Pen(
-
-            Color.FromArgb(155, 145, 130),
-
-            3f))
-
-            {
-
-                graphics.DrawPath(highlight, archPath);
-
-            }
-
-        }
-
-        // Каменные опорные колонны
-
-        using (LinearGradientBrush stoneBrush =
-
-        new LinearGradientBrush(
-
-        new Rectangle(x, y, width, CellSize),
-
-        Color.FromArgb(125, 117, 106),
-
-        Color.FromArgb(65, 61, 57),
-
-        LinearGradientMode.Horizontal))
+        for (int x = jointStep; x < railwayWidth; x += jointStep)
 
         {
 
-            graphics.FillRectangle(
+            int jointX = x + (row % 2 == 0 ? 0 : 35);
 
-            stoneBrush,
+            // Тонкая линия стыка на рельсах
 
-            x,
+            using (Pen jointLine =
 
-            y + 36,
-
-            10,
-
-            CellSize - 36);
-
-            graphics.FillRectangle(
-
-            stoneBrush,
-
-            x + width - 10,
-
-            y + 36,
-
-            10,
-
-            CellSize - 36);
-
-        }
-
-        // Горизонтальные швы кладки
-
-        using (Pen stoneJoint = new Pen(
-
-        Color.FromArgb(65, 49, 45, 40),
-
-        1f))
-
-        {
-
-            for (int i = 0; i < 3; i++)
+            new Pen(Color.FromArgb(65, 35, 35, 38), 2f))
 
             {
-
-                int lineY = y + 43 + i * 6;
 
                 graphics.DrawLine(
 
-                stoneJoint,
+                jointLine,
 
-                x,
+                jointX,
 
-                lineY,
+                railY1 - 4,
 
-                x + 10,
+                jointX,
 
-                lineY);
+                railY1 + 4);
 
                 graphics.DrawLine(
 
-                stoneJoint,
+                jointLine,
 
-                x + width - 10,
+                jointX,
 
-                lineY,
+                railY2 - 4,
 
-                x + width,
+                jointX,
 
-                lineY);
+                railY2 + 4);
 
             }
 
-            graphics.DrawLine(
+            // ==========================================
 
-            stoneJoint,
+            // 2. СТЫКОВЫЕ НАКЛАДКИ
 
-            x + 15,
+            // ==========================================
 
-            y + 12,
+            for (int railIndex = 0; railIndex < 2; railIndex++)
 
-            x + 27,
+            {
 
-            y + 5);
+                int railY = railIndex == 0
 
-            graphics.DrawLine(
+                ? railY1
 
-            stoneJoint,
+                : railY2;
 
-            x + 43,
+                Rectangle plateRect = new Rectangle(
 
-            y + 5,
+                jointX - 9,
 
-            x + 56,
+                railY + 2,
 
-            y + 12);
+                18,
+
+                5);
+
+                using (LinearGradientBrush plateBrush =
+
+                new LinearGradientBrush(
+
+                plateRect,
+
+                Color.FromArgb(125, 130, 138),
+
+                Color.FromArgb(65, 68, 73),
+
+                LinearGradientMode.Vertical))
+
+                {
+
+                    graphics.FillRectangle(
+
+                    plateBrush,
+
+                    plateRect);
+
+                }
+
+                using (Pen plateOutline =
+
+                new Pen(Color.FromArgb(40, 40, 43), 1f))
+
+                {
+
+                    graphics.DrawRectangle(
+
+                    plateOutline,
+
+                    plateRect);
+
+                }
+
+                // Болты накладки
+
+                using (SolidBrush boltBrush =
+
+                new SolidBrush(Color.FromArgb(175, 175, 180)))
+
+                {
+
+                    graphics.FillEllipse(
+
+                    boltBrush,
+
+                    jointX - 7,
+
+                    railY + 3,
+
+                    3,
+
+                    3);
+
+                    graphics.FillEllipse(
+
+                    boltBrush,
+
+                    jointX + 4,
+
+                    railY + 3,
+
+                    3,
+
+                    3);
+
+                }
+
+            }
 
         }
 
-        // Нижний каменный фундамент
+        // ==========================================
 
-        using (SolidBrush foundation = new SolidBrush(
+        // 3. КАБЕЛЬНЫЙ ЛОТОК ВДОЛЬ ПУТИ
 
-        Color.FromArgb(75, 70, 65)))
+        // ==========================================
+
+        int cableY = y + CellSize / 2;
+
+        using (SolidBrush cableShadow =
+
+        new SolidBrush(Color.FromArgb(35, 32, 29)))
 
         {
 
             graphics.FillRectangle(
 
-            foundation,
+            cableShadow,
 
-            x,
+            0,
 
-            y + CellSize - 5,
+            cableY - 2,
 
-            width,
+            railwayWidth,
 
             5);
 
         }
 
-    }
+        using (Pen cableHighlight =
 
-    public void DrawTunnelBack(
-
-Graphics graphics,
-
-WorldGenerator worldGenerator,
-
-Camera2D camera)
-
-    {
-
-        int cameraRow = Math.Max(
-
-        0,
-
-        (int)(camera.OffsetY / CellSize));
-
-        int firstRow = Math.Max(0, cameraRow - 5);
-
-        int lastRow = cameraRow + VisibleRows + 5;
-
-        for (int row = firstRow; row <= lastRow; row++)
+        new Pen(Color.FromArgb(85, 82, 77), 1f))
 
         {
-
-            WorldLane lane = worldGenerator.GetLane(row);
-
-            if (lane == null || lane.Type != LaneType.Railway)
-
-            {
-
-                continue;
-
-            }
-
-            int y = (int)camera.GetScreenY(row, CellSize);
-
-            // Левый туннель
-
-            DrawTunnelOpening(
-
-            graphics,
-
-            0,
-
-            y,
-
-            false);
-
-            // Правый туннель
-
-            DrawTunnelOpening(
-
-            graphics,
-
-            Columns * CellSize,
-
-            y,
-
-            true);
-
-        }
-
-    }
-
-    private void DrawTunnelOpening(
-
-    Graphics graphics,
-
-    int edgeX,
-
-    int y,
-
-    bool rightSide)
-
-    {
-
-        int direction = rightSide ? -1 : 1;
-
-        int x = rightSide
-
-        ? edgeX - 65
-
-        : edgeX;
-
-        Rectangle opening = new Rectangle(
-
-        x,
-
-        y + 3,
-
-        65,
-
-        CellSize - 6);
-
-        // Тёмная глубина туннеля
-
-        using (LinearGradientBrush tunnelBrush =
-
-        new LinearGradientBrush(
-
-        opening,
-
-        Color.FromArgb(5, 6, 9),
-
-        Color.FromArgb(35, 33, 32),
-
-        rightSide
-
-        ? LinearGradientMode.Horizontal
-
-        : LinearGradientMode.Horizontal))
-
-        {
-
-            graphics.FillRectangle(tunnelBrush, opening);
-
-        }
-
-        // Затемнение в глубине
-
-        using (SolidBrush darkness = new SolidBrush(
-
-        Color.FromArgb(190, 0, 0, 0)))
-
-        {
-
-            graphics.FillEllipse(
-
-            darkness,
-
-            rightSide ? x + 5 : x + 38,
-
-            y + 12,
-
-            25,
-
-            34);
-
-        }
-
-        // Внутренние каменные стены
-
-        using (Pen innerWall = new Pen(
-
-        Color.FromArgb(55, 53, 51),
-
-        4f))
-
-        {
-
-            int wallX = rightSide ? x + 5 : x + 60;
 
             graphics.DrawLine(
 
-            innerWall,
+            cableHighlight,
 
-            wallX,
+            0,
 
-            y + 5,
+            cableY - 2,
 
-            wallX,
+            railwayWidth,
 
-            y + CellSize - 5);
+            cableY - 2);
+
+        }
+
+        // ==========================================
+
+        // 4. НЕБОЛЬШИЕ ТЕХНИЧЕСКИЕ МАРКЕРЫ
+
+        // ==========================================
+
+        for (int x = 120; x < railwayWidth; x += 360)
+
+        {
+
+            int markerX = x + (row % 2 == 0 ? 0 : 60);
+
+            Rectangle markerRect = new Rectangle(
+
+            markerX,
+
+            y + 4,
+
+            8,
+
+            5);
+
+            using (SolidBrush markerBrush =
+
+            new SolidBrush(Color.FromArgb(125, 115, 90)))
+
+            {
+
+                graphics.FillRectangle(
+
+                markerBrush,
+
+                markerRect);
+
+            }
+
+            using (Pen markerOutline =
+
+            new Pen(Color.FromArgb(55, 45, 35), 1f))
+
+            {
+
+                graphics.DrawRectangle(
+
+                markerOutline,
+
+                markerRect);
+
+            }
 
         }
 
     }
-
+    
     /// <summary>
 
     /// Отображает анимированные клубы дыма из трубы локомотива.
@@ -1103,11 +1212,11 @@ Camera2D camera)
 
     private void DrawGrass(
 
-    Graphics graphics,
+Graphics graphics,
 
-    Rectangle area,
+Rectangle area,
 
-    int row)
+WorldLane lane)
 
     {
 
@@ -1129,7 +1238,9 @@ Camera2D camera)
 
         }
 
-        // Небольшие декоративные участки травы.
+        // Базовая текстура травы.
+
+        int row = lane == null ? 0 : lane.Row;
 
         for (int column = 0; column < Columns; column++)
 
@@ -1183,6 +1294,44 @@ Camera2D camera)
 
         }
 
+        // Дополнительные декорации, созданные WorldGenerator.
+
+        if (lane != null && lane.Decorations != null)
+
+        {
+
+            foreach (GrassDecoration decoration in lane.Decorations)
+
+            {
+
+                int x = decoration.Column * CellSize
+
+                + CellSize / 2
+
+                + decoration.OffsetX;
+
+                int y = area.Y
+
+                + CellSize / 2
+
+                + decoration.OffsetY;
+
+                DrawGrassDecoration(
+
+                graphics,
+
+                decoration,
+
+                x,
+
+                y);
+
+            }
+
+        }
+
+        // Нижняя граница полосы.
+
         using (Pen borderPen =
 
         new Pen(Color.FromArgb(35, 70, 120, 55), 2))
@@ -1200,6 +1349,298 @@ Camera2D camera)
             area.Right,
 
             area.Bottom - 1);
+
+        }
+
+    }
+
+    private void DrawGrassDecoration(
+
+Graphics graphics,
+
+GrassDecoration decoration,
+
+int x,
+
+int y)
+
+    {
+
+        if (decoration.Type == GrassDecorationType.Flowers)
+
+        {
+
+            using (SolidBrush stemBrush =
+
+            new SolidBrush(Color.FromArgb(65, 105, 45)))
+
+            {
+
+                graphics.FillRectangle(
+
+                stemBrush,
+
+                x - 1,
+
+                y,
+
+                2,
+
+                10);
+
+            }
+
+            Color flowerColor = Color.FromArgb(
+
+            235,
+
+            215,
+
+            110,
+
+            220);
+
+            using (SolidBrush flowerBrush =
+
+            new SolidBrush(flowerColor))
+
+            {
+
+                graphics.FillEllipse(flowerBrush, x - 5, y - 5, 5, 5);
+
+                graphics.FillEllipse(flowerBrush, x + 1, y - 5, 5, 5);
+
+                graphics.FillEllipse(flowerBrush, x - 5, y + 1, 5, 5);
+
+                graphics.FillEllipse(flowerBrush, x + 1, y + 1, 5, 5);
+
+            }
+
+            using (SolidBrush centerBrush =
+
+            new SolidBrush(Color.FromArgb(255, 245, 190, 65)))
+
+            {
+
+                graphics.FillEllipse(
+
+                centerBrush,
+
+                x - 2,
+
+                y - 2,
+
+                4,
+
+                4);
+
+            }
+
+        }
+
+        else if (decoration.Type == GrassDecorationType.Rocks)
+
+        {
+
+            using (SolidBrush rockBrush =
+
+            new SolidBrush(Color.FromArgb(145, 145, 140)))
+
+            {
+
+                graphics.FillEllipse(
+
+                rockBrush,
+
+                x - 7,
+
+                y - 4,
+
+                14,
+
+                9);
+
+            }
+
+            using (Pen rockHighlight =
+
+            new Pen(Color.FromArgb(185, 185, 180), 1))
+
+            {
+
+                graphics.DrawLine(
+
+                rockHighlight,
+
+                x - 4,
+
+                y - 3,
+
+                x + 1,
+
+                y - 2);
+
+            }
+
+        }
+
+        else if (decoration.Type == GrassDecorationType.Bushes)
+
+        {
+
+            using (SolidBrush bushBrush =
+
+            new SolidBrush(Color.FromArgb(45, 115, 48)))
+
+            {
+
+                graphics.FillEllipse(bushBrush, x - 10, y - 5, 12, 12);
+
+                graphics.FillEllipse(bushBrush, x - 2, y - 8, 14, 14);
+
+                graphics.FillEllipse(bushBrush, x + 3, y - 3, 10, 10);
+
+            }
+
+            using (SolidBrush highlightBrush =
+
+            new SolidBrush(Color.FromArgb(75, 145, 65)))
+
+            {
+
+                graphics.FillEllipse(
+
+                highlightBrush,
+
+                x - 3,
+
+                y - 6,
+
+                5,
+
+                5);
+
+            }
+
+        }
+
+        else if (decoration.Type == GrassDecorationType.Trees)
+
+        {
+
+            // Ствол.
+
+            using (SolidBrush trunkBrush =
+
+            new SolidBrush(Color.FromArgb(105, 70, 40)))
+
+            {
+
+                graphics.FillRectangle(
+
+                trunkBrush,
+
+                x - 3,
+
+                y + 2,
+
+                6,
+
+                12);
+
+            }
+
+            // Крона.
+
+            using (SolidBrush treeBrush =
+
+            new SolidBrush(Color.FromArgb(35, 100, 40)))
+
+            {
+
+                graphics.FillEllipse(
+
+                treeBrush,
+
+                x - 12,
+
+                y - 13,
+
+                24,
+
+                23);
+
+            }
+
+            using (SolidBrush treeHighlight =
+
+            new SolidBrush(Color.FromArgb(65, 130, 50)))
+
+            {
+
+                graphics.FillEllipse(
+
+                treeHighlight,
+
+                x - 7,
+
+                y - 10,
+
+                12,
+
+                12);
+
+            }
+
+        }
+
+        else if (decoration.Type == GrassDecorationType.TallGrass)
+
+        {
+
+            using (Pen tallGrassPen =
+
+            new Pen(Color.FromArgb(125, 205, 95), 2))
+
+            {
+
+                graphics.DrawLine(
+
+                tallGrassPen,
+
+                x,
+
+                y + 7,
+
+                x - 4,
+
+                y - 5);
+
+                graphics.DrawLine(
+
+                tallGrassPen,
+
+                x + 2,
+
+                y + 7,
+
+                x + 5,
+
+                y - 8);
+
+                graphics.DrawLine(
+
+                tallGrassPen,
+
+                x + 4,
+
+                y + 7,
+
+                x + 9,
+
+                y - 2);
+
+            }
 
         }
 
@@ -1781,7 +2222,7 @@ int row)
 
         {
 
-            float y = camera.GetScreenY(train.Row, CellSize);
+            float y = camera.GetScreenY(train.Row, CellSize) - 12f;
 
             float locomotiveWidth = 2.2f * CellSize;
 
